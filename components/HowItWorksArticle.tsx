@@ -1,7 +1,10 @@
 import { useId, type ReactNode } from "react";
 import { builderNoteLabel, type HowItWorksCopy } from "@/lib/how-it-works-copy";
 import { Figure } from "./diagrams/Figure";
+import { ArchiveDiagram } from "./diagrams/ArchiveDiagram";
 import { FlowDiagram } from "./diagrams/Flow";
+import { MeaningSpaceDiagram } from "./diagrams/MeaningSpaceDiagram";
+import { PrivacyLayerDiagram } from "./diagrams/PrivacyLayerDiagram";
 import styles from "./HowItWorksArticle.module.css";
 
 /**
@@ -54,6 +57,9 @@ export function HowItWorksArticle({ copy, opening }: { copy: HowItWorksCopy; ope
         <p className={styles.standfirst}>{copy.standfirst}</p>
       </header>
       {opening}
+      <Figure caption={copy.archiveDiagram.caption} alt={copy.archiveDiagram.alt}>
+        <ArchiveDiagram copy={copy.archiveDiagram} />
+      </Figure>
 
       {sections.map((section) => (
         <section key={section.title}>
@@ -62,6 +68,16 @@ export function HowItWorksArticle({ copy, opening }: { copy: HowItWorksCopy; ope
           {section.diagram && (
             <Figure caption={copy.diagramCaption} alt={copy.diagramLabel} legend={copy.legend}>
               <FlowDiagram boxes={flowBoxes} indexBoxes={copy.indexBoxes} rowLabels={copy.rowLabels} indexLink={copy.indexLink} />
+            </Figure>
+          )}
+          {section.figure === "privacyLayer" && copy.privacyLayerDiagram && (
+            <Figure caption={copy.privacyLayerDiagram.caption} alt={copy.privacyLayerDiagram.alt}>
+              <PrivacyLayerDiagram copy={copy.privacyLayerDiagram} />
+            </Figure>
+          )}
+          {section.figure === "meaningSpace" && copy.meaningSpaceDiagram && (
+            <Figure caption={copy.meaningSpaceDiagram.caption} alt={copy.meaningSpaceDiagram.alt}>
+              <MeaningSpaceDiagram copy={copy.meaningSpaceDiagram} />
             </Figure>
           )}
           {section.steps && (

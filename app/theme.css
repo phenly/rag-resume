@@ -74,6 +74,9 @@
   --diagram-arrowhead: 7px;
   --diagram-link-height: 56px;
   --diagram-swatch-size: 12px;
+  --diagram-line-height: 4px;
+  --diagram-line-gap: 5px;
+  --diagram-entry-height: 14px;
   /* dvh variants are applied only inside @supports (height: 100dvh); a var() holding an unsupported unit would invalidate the whole declaration. */
   --panel-height: calc(100vh - var(--space-5) * 2);
   --panel-height-dvh: calc(100dvh - var(--space-5) * 2);

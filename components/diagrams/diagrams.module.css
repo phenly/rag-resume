@@ -54,3 +54,54 @@
   .linkLabel { display: flex; align-items: center; justify-content: center; gap: var(--space-2); text-align: center; }
   .linkArrow { display: block; flex: 0 0 auto; width: var(--diagram-arrow-width); height: var(--diagram-arrow-width); transform: rotate(90deg); }
 }
+
+.arrowDown { display: block; flex: 0 0 auto; width: var(--diagram-arrow-width); height: var(--diagram-arrow-width); fill: none; stroke: var(--color-muted); stroke-width: var(--diagram-stroke); stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); }
+.line { display: block; height: var(--diagram-line-height); border-radius: var(--diagram-line-height); background: var(--color-border); }
+.line:nth-child(3n) { width: 70%; }
+
+/* Diagram 1: the resume beside the archive. */
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); align-items: center; }
+.versusSide { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; text-align: center; }
+.versusSide > .rowLabel { color: var(--color-muted); }
+.pages { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); width: 100%; max-width: 17rem; }
+.page { display: flex; flex-direction: column; gap: var(--diagram-line-gap); min-width: 0; aspect-ratio: 17 / 22; padding: var(--space-3) var(--space-2); background: var(--color-card); border: 1px solid var(--color-border); border-radius: 4px; text-align: left; }
+.headline { display: flex; flex-direction: column; gap: var(--diagram-line-gap); margin-bottom: var(--space-1); font-size: var(--font-size-label); font-weight: 600; line-height: var(--line-height-tight); }
+.ask { max-width: 100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-bubble-tail) var(--radius-bubble); background: var(--color-accent); color: var(--color-on-accent); font-size: var(--font-size-small); line-height: var(--line-height-tight); }
+.stack { display: flex; flex-direction: column; gap: 3px; width: 100%; max-width: 15rem; }
+.entry { display: flex; flex-direction: column; justify-content: center; min-height: var(--diagram-entry-height); padding: 0 var(--space-2); background: var(--color-card); border: 1px solid var(--color-border); border-radius: 4px; }
+.entry > .line { width: 60%; }
+.entry[data-picked="true"] { padding: var(--space-1) var(--space-2); background: var(--color-accent-soft); border: var(--diagram-stroke) solid var(--color-accent); font-size: var(--font-size-label); font-weight: 600; line-height: var(--line-height-tight); text-align: left; }
+.versusSide > .box { flex: 0 0 auto; max-width: 17rem; font-size: var(--font-size-small); line-height: var(--line-height-tight); text-align: left; }
+
+/* Diagram 3: one entry before and after the export step. */
+.beforeAfter { display: flex; align-items: flex-start; }
+.beforeAfter > .arrow { align-self: center; }
+.stage { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.stage > .rowLabel { color: var(--color-muted); }
+.stage > .rowLabel[data-tone="notes"] { color: var(--color-warm); }
+.sheet, .filter { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--diagram-box-radius); }
+.sheet { background: var(--color-card); border: 1px solid var(--color-border); }
+.filter { background: var(--color-warm-soft); border: var(--diagram-stroke) solid var(--color-warm); }
+.sheet p, .sheetText, .extra { margin: 0; max-width: none; font-size: var(--font-size-diagram-note); line-height: 1.45; }
+.mark { padding: 1px 3px; border-radius: 3px; background: var(--color-warm-soft); box-shadow: inset 0 -1.5px 0 var(--color-warm); color: inherit; }
+.extra { padding: var(--space-1) var(--space-2); border-radius: 4px; background: var(--color-warm-soft); box-shadow: inset 2px 0 0 var(--color-warm); }
+.extraLabel { display: block; font-family: var(--font-mono); font-size: var(--font-size-label); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; color: var(--color-warm); }
+.actions { margin: 0; padding-left: var(--space-4); font-size: var(--font-size-diagram-note); line-height: 1.35; }
+.actions li + li { margin-top: var(--space-1); }
+.actions li::marker { color: var(--color-warm); }
+
+/* Diagram 4: meaning space. */
+.space { position: relative; width: 100%; max-width: 34rem; margin: 0 auto; }
+.spaceDots { position: absolute; inset: 0; width: 100%; height: 100%; }
+.spaceDot { fill: var(--color-muted); opacity: 0.55; }
+.spaceLine { stroke: var(--color-accent); stroke-width: 0.5; }
+.spaceRing { fill: var(--color-accent-soft); stroke: var(--color-accent); stroke-width: 0.4; }
+.spaceQuestion { fill: var(--color-accent); }
+.spaceLabel { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-mono); font-size: var(--font-size-label); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; line-height: 1; white-space: nowrap; color: var(--color-muted); }
+.spaceLabel[data-question="true"] { right: calc(100% - var(--dot-x) + 4.5%); transform: translateY(-50%); font-weight: 600; color: var(--color-accent); }
+
+@media (max-width: 640px) {
+  .versus { grid-template-columns: 1fr; }
+  .beforeAfter { flex-direction: column; align-items: stretch; gap: var(--space-1); }
+  .stage { flex: 0 0 auto; }
+}

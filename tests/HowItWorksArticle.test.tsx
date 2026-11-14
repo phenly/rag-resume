@@ -58,9 +58,9 @@ describe("HowItWorksArticle", () => {
 
   it.each(["whole", "wide", "jev"] as const)("draws the %s flow as a figure with a caption, a text alternative and a legend", (mode) => {
     const { copy } = show(mode);
-    const figure = screen.getByRole("figure");
+    const drawing = screen.getByRole("img", { name: copy.diagramLabel });
+    const figure = drawing.closest("figure")!;
     expect(within(figure).getByText(copy.diagramCaption)).toBeInTheDocument();
-    const drawing = within(figure).getByRole("img", { name: copy.diagramLabel });
     for (const box of [...(copy.indexBoxes ?? []), ...copy.boxes, ...(copy.outcome ? [copy.outcome] : [])]) {
       expect(within(drawing).getByText(box.title)).toBeInTheDocument();
       expect(within(drawing).getByText(box.note)).toBeInTheDocument();
