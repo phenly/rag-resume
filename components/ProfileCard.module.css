@@ -1,5 +1,5 @@
 .card { background: var(--color-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: hidden; }
-.banner { height: var(--banner-height); background: linear-gradient(120deg, var(--color-banner-start), var(--color-banner-end)); }
+.banner { height: var(--banner-height); background: var(--color-accent-soft); }
 .body { padding: 0 var(--space-4) var(--space-4); }
 .avatar {
   width: var(--avatar-size); height: var(--avatar-size); margin-top: calc(var(--avatar-size) / -2);

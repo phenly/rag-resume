@@ -1,5 +1,16 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
+
+// next/font/google only works through the Next.js compiler. In tests each font returns class names that
+// name its CSS variable, so a test can check which fonts the layout puts on <html>.
+vi.mock("next/font/google", () => {
+  const font = (options?: { variable?: string }) => ({
+    className: "font-class",
+    variable: `font-var${options?.variable ?? ""}`,
+    style: { fontFamily: "test-font" },
+  });
+  return { Inter: font, Newsreader: font };
+});
 
 afterEach(async () => {
   // Only the jsdom project has a DOM to clean up.
