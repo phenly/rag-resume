@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Profile } from "@/lib/corpus";
 import styles from "./ProfileCard.module.css";
 
@@ -24,10 +24,10 @@ function isSafeUrl(url: string): boolean {
 export function ProfileCard({ profile, photoUrl }: { profile: Profile; photoUrl?: string }) {
   const [photoFailed, setPhotoFailed] = useState(false);
   const showPhoto = Boolean(photoUrl) && !photoFailed;
+  const linksLabelId = useId();
   return (
     <article className={styles.card}>
-      <div className={styles.banner} aria-hidden="true" />
-      <div className={styles.body}>
+      <header className={styles.header}>
         {showPhoto ? (
           <div className={styles.avatar}>
             {/* Plain <img>: the source is a local API route, so next/image optimization adds nothing. */}
@@ -37,30 +37,32 @@ export function ProfileCard({ profile, photoUrl }: { profile: Profile; photoUrl?
         ) : (
           <div className={styles.avatar} aria-hidden="true">{initials(profile.name)}</div>
         )}
-        <h1 className={styles.name}>{profile.name}</h1>
-        <p className={styles.headline}>{profile.headline}</p>
+        <div className={styles.identity}>
+          <h1 className={styles.name}>{profile.name}</h1>
+          <p className={styles.headline}>{profile.headline}</p>
+        </div>
+      </header>
 
-        <h2 className={styles.sectionTitle}>About</h2>
-        <p className={styles.about}>{profile.about}</p>
+      <h2 className={styles.label}>About</h2>
+      <p className={styles.about}>{profile.about}</p>
 
-        {profile.links.length > 0 && (
-          <>
-            <h2 className={styles.sectionTitle}>Links</h2>
-            <ul className={styles.links}>
-              {profile.links.map((l) => (
-                <li key={l.url}>
-                  {isSafeUrl(l.url) ? (
-                    <a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>
-                  ) : (
-                    <span>{l.label}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-
-      </div>
+      {profile.links.length > 0 && (
+        <>
+          <h2 className={styles.label} id={linksLabelId}>Links</h2>
+          {/* role="list": Safari drops the list role when list-style is none. */}
+          <ul className={styles.links} role="list" aria-labelledby={linksLabelId}>
+            {profile.links.map((l) => (
+              <li key={l.url}>
+                {isSafeUrl(l.url) ? (
+                  <a className={styles.pill} href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>
+                ) : (
+                  <span className={styles.pill}>{l.label}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </article>
   );
 }

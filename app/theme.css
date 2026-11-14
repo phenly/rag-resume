@@ -23,6 +23,8 @@
   --font-size-small: 13.5px;
   --font-size-title: 22px;
   --font-size-heading: 20px;
+  /* The name on the About profile card. */
+  --font-size-profile-name: 30px;
   /* Serif display sizes; the phone values are swapped in by the media query below. */
   --font-size-page-title: 34px;
   --font-size-pitch: 24px;
@@ -90,7 +92,6 @@
   --examples-min-height: 200px;
   --examples-scroll-gap: var(--space-2);
   --avatar-size: 112px;
-  --banner-height: 80px;
   /* Top-level side-menu items (links, disclosure toggles, Clear chat) share one look. */
   --menu-item-font-size: var(--font-size-base);
   --menu-item-font-weight: 500;
