@@ -2,9 +2,12 @@ import { useId, type ReactNode } from "react";
 import { builderNoteLabel, type HowItWorksCopy } from "@/lib/how-it-works-copy";
 import { Figure } from "./diagrams/Figure";
 import { ArchiveDiagram } from "./diagrams/ArchiveDiagram";
+import { DataFlowDiagram } from "./diagrams/DataFlowDiagram";
 import { FlowDiagram } from "./diagrams/Flow";
 import { MeaningSpaceDiagram } from "./diagrams/MeaningSpaceDiagram";
 import { PrivacyLayerDiagram } from "./diagrams/PrivacyLayerDiagram";
+import { RequestDiagram } from "./diagrams/RequestDiagram";
+import { TestsDiagram } from "./diagrams/TestsDiagram";
 import styles from "./HowItWorksArticle.module.css";
 
 /**
@@ -80,6 +83,16 @@ export function HowItWorksArticle({ copy, opening }: { copy: HowItWorksCopy; ope
               <MeaningSpaceDiagram copy={copy.meaningSpaceDiagram} />
             </Figure>
           )}
+          {section.figure === "request" && copy.requestDiagram && (
+            <Figure caption={copy.requestDiagram.caption} alt={copy.requestDiagram.alt}>
+              <RequestDiagram copy={copy.requestDiagram} />
+            </Figure>
+          )}
+          {section.figure === "tests" && copy.testsDiagram && (
+            <Figure caption={copy.testsDiagram.caption} alt={copy.testsDiagram.alt}>
+              <TestsDiagram copy={copy.testsDiagram} />
+            </Figure>
+          )}
           {section.steps && (
             <ol className={styles.list}>
               {section.steps.map((step) => <li key={step}>{step}</li>)}
@@ -96,6 +109,9 @@ export function HowItWorksArticle({ copy, opening }: { copy: HowItWorksCopy; ope
       <section>
         <Heading number={++number}>Your questions and privacy</Heading>
         {privacy.map((p) => <p key={p}>{p}</p>)}
+        <Figure caption={copy.dataFlowDiagram.caption} alt={copy.dataFlowDiagram.alt} legend={copy.dataFlowDiagram.legend}>
+          <DataFlowDiagram copy={copy.dataFlowDiagram} />
+        </Figure>
       </section>
 
       <section>
