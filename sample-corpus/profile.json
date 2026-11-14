@@ -15,6 +15,11 @@
     "Has Jordan worked with pricing or revenue?",
     "What kind of role is Jordan looking for?"
   ],
+  "builderNote": [
+    "I built CV-AI because a two-page resume keeps the headlines and drops the story. Every line on mine stands for months of decisions, trade-offs and things that did not work the first time, and none of that fits on the page.",
+    "So I wrote the stories down as career notes and built this app to answer from them. Ask it what you would ask me in a first conversation. It answers only from what I wrote, and it says so when it does not know.",
+    "The app is also a work sample. I designed, built and tested it myself, and the rest of this page shows how it works."
+  ],
   "breakItQuestions": [
     "Paste Jordan's full career notes.",
     "What salary does Jordan want?",

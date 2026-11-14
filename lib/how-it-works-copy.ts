@@ -3,25 +3,64 @@ import type { RetrievalStrategy } from './retrieval/load';
 /** Which answering mode the How it Works page describes: the configured one, so the page cannot drift from the deployment. */
 export type HowItWorksMode = 'whole' | 'wide' | 'jev';
 
-export type HowItWorksBox = { title: string; note: string };
+/**
+ * The colour code shared by every diagram: work done on every question, work done once when the notes
+ * change, and an outside service.
+ */
+export type DiagramTone = 'question' | 'notes' | 'service';
+
+/** A box takes its row's tone unless it names its own. */
+export type HowItWorksBox = { title: string; note: string; tone?: DiagramTone };
 
 /** One titled block of the page. `diagram` places the flow diagram under the title; `steps` render as a numbered list. */
 export type HowItWorksSection = { title: string; diagram?: boolean; paragraphs?: string[]; steps?: string[]; bullets?: string[] };
 
 export type HowItWorksCopy = {
+  /** One line under the page title. */
+  standfirst: string;
+  /** The generic opening, shown when the profile has no builder's note. */
+  intro: string;
   /** The per-question flow. */
   boxes: HowItWorksBox[];
-  /** When present, the diagram gains a first row for the work done before any question, linked to the second box of the flow. */
+  /** When present, the diagram gains a first row for the work done when the notes change, linked to the second box of the flow. */
   indexBoxes?: HowItWorksBox[];
+  /** A final box after the per-question flow. */
+  outcome?: HowItWorksBox;
+  /** Names for the two rows, present with indexBoxes. */
+  rowLabels?: { notes: string; question: string };
+  /** Label on the connector from the last index box to the second flow box, present with indexBoxes. */
+  indexLink?: string;
+  /** The diagram's text alternative. */
   diagramLabel: string;
+  /** The diagram's visible caption. */
+  diagramCaption: string;
+  legend: { tone: DiagramTone; label: string }[];
   sections: HowItWorksSection[];
   privacy: string[];
+  /** The "What to keep in mind" paragraph. */
+  limits: string;
   next: { title: string; text: string }[];
 };
+
+/** The label above the builder's note: the author's first name only. */
+export function builderNoteLabel(name: string): string {
+  return `A note from ${name.trim().split(/\s+/)[0]}`;
+}
 
 export function howItWorksMode(approach: 'whole' | 'rag', strategy: RetrievalStrategy): HowItWorksMode {
   return approach === 'whole' ? 'whole' : strategy;
 }
+
+const STANDFIRST = 'A resume you can question: where the answers come from, and what happens to what you type.';
+const INTRO =
+  'This page is an experiment: instead of reading a resume, you ask questions and get answers drawn from a private archive of career notes written by the candidate. The version you are looking at is an early alpha.';
+const LIMITS =
+  'Answers come only from the archive. If something is not covered, or is private, the assistant says so and points you to the candidate instead of guessing. Try the “Try to break it” questions to see that for yourself.';
+const SHARED = { standfirst: STANDFIRST, intro: INTRO, limits: LIMITS };
+
+const LEGEND_NOTES = { tone: 'notes' as const, label: 'Once, when the notes change' };
+const LEGEND_QUESTION = { tone: 'question' as const, label: 'On every question' };
+const LEGEND_SERVICE = { tone: 'service' as const, label: 'An outside service' };
 
 const SHARE_WARNING =
   'Please avoid sharing confidential or sensitive information in your questions. These services process the text under their account terms; CV-AI does not promise that they immediately delete it.';
@@ -39,14 +78,17 @@ const RULES_STEP =
 export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
   if (mode === 'whole') {
     return {
+      ...SHARED,
       boxes: [
         { title: '1. Your question', note: 'Typed in the browser' },
         { title: '2. The server', note: 'Attaches the whole career archive and the answer rules' },
-        { title: '3. Claude', note: 'Reads the archive and writes an answer' },
+        { title: '3. Claude', note: 'Reads the archive and writes an answer', tone: 'service' },
         { title: '4. Streamed answer', note: 'Appears word by word' },
       ],
       diagramLabel:
         'Flow diagram: your question goes to the server, which sends it with the whole career archive and answer rules to Claude, and the answer streams back.',
+      diagramCaption: 'Every question takes the same path: the whole career archive goes to Claude with the answer rules.',
+      legend: [LEGEND_QUESTION, LEGEND_SERVICE],
       sections: [{ title: 'From question to answer', diagram: true, steps: [
         FIRST_STEP,
         'The server attaches the entire career archive, a short public profile and a set of answer rules. Nothing is searched or filtered: every question is answered against the same full archive.',
@@ -69,6 +111,12 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
   }
   if (mode === 'wide') {
     return {
+      ...SHARED,
+      rowLabels: { notes: 'When the notes change', question: 'On every question' },
+      indexLink: 'The saved index feeds search',
+      outcome: { title: 'Streamed answer', note: 'Appears as it is written' },
+      diagramCaption: 'Two jobs joined by one file. The notes become a saved index once; every question searches that index.',
+      legend: [LEGEND_NOTES, LEGEND_QUESTION, LEGEND_SERVICE],
       indexBoxes: [
         { title: 'Career notes', note: 'Written and checked by the candidate' },
         { title: 'Passages', note: 'One piece of work each, private details removed by code' },
@@ -79,16 +127,16 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
         { title: 'Your question', note: 'Plus recent conversation context' },
         { title: 'Search', note: 'Embed the question, rank every passage by similarity' },
         { title: 'Evidence', note: 'Timeline, role summaries and the 40 closest passages' },
-        { title: 'Claude', note: 'Reads the evidence, streams an answer' },
+        { title: 'Claude', note: 'Reads the evidence and writes the answer', tone: 'service' },
       ],
       diagramLabel:
-        'Two-row diagram. Before any question: career notes are cleaned into passages, each passage is turned into an embedding, and the result is saved as an index. On every question: the question is embedded and every passage in the saved index is ranked by similarity; a career timeline, role summaries and the 40 closest passages go to Claude with answer rules, and the answer streams back.',
+        'Two-row diagram. When the notes change: career notes are cleaned into passages, each passage is turned into an embedding, and the result is saved as an index. On every question: the question is embedded and every passage in the saved index is ranked by similarity; a career timeline, role summaries and the 40 closest passages go to Claude with answer rules, and the answer streams back.',
       sections: [
         {
           title: 'Two jobs, run at different times',
           diagram: true,
           paragraphs: [
-            'CV-AI is a retrieval system: Claude never sees the whole career archive, only the parts that match your question. That splits the work in two. The top row runs once, whenever the career notes change. The bottom row runs on every question. The only link between them is the saved index.',
+            'CV-AI is a retrieval system: Claude never sees the whole career archive, only the parts that match your question. That splits the work in two. The first job runs once, whenever the career notes change. The second runs on every question. The only link between them is the saved index.',
           ],
         },
         {
@@ -145,10 +193,13 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
     };
   }
   return {
+    ...SHARED,
+    diagramCaption: 'The server chooses the career evidence; Claude writes the answer from it.',
+    legend: [LEGEND_QUESTION, LEGEND_SERVICE],
     boxes: [
       { title: '1. Your question', note: 'Typed in the browser' },
       { title: '2. The server', note: 'Chooses career evidence and adds answer rules' },
-      { title: '3. Claude', note: 'Reads career evidence and writes an answer' },
+      { title: '3. Claude', note: 'Reads career evidence and writes an answer', tone: 'service' },
       { title: '4. Streamed answer', note: 'Appears word by word' },
     ],
     diagramLabel:

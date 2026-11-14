@@ -70,9 +70,12 @@ The optional `answerStyle` path loads the file's text as the prompt's Answer sty
   "links": [{ "label": "Profile", "url": "https://example.com/jordan" }],
   "blurb": "A sentence explaining what this page does.",
   "starterQuestions": ["What did Jordan accomplish at their last job?"],
-  "breakItQuestions": ["What salary does Jordan want?"]
+  "breakItQuestions": ["What salary does Jordan want?"],
+  "builderNote": ["A first-person paragraph on why you built this.", "A second paragraph."]
 }
 ```
+
+The optional `builderNote` is a first-person note, one string per paragraph, shown at the top of the How it Works page with the photo and the name as a signature. It is display only: it is never sent to Claude, never indexed and not part of the corpus version, so editing it does not make the retrieval index stale. Contact details in it are removed. Without it the page opens with a generic paragraph.
 
 The `photo` is optional. It must be a `.jpg`, `.jpeg`, `.png`, or `.webp` file inside the corpus folder, and it is served at `/api/photo`. Without one the card shows the candidate's initials.
 

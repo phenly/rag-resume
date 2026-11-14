@@ -1,0 +1,56 @@
+/* One stylesheet for every How it Works diagram. Tones: question (teal), notes (warm), service (ink outline). */
+.figure { margin: var(--space-5) 0; }
+.drawing { padding: var(--space-4); background: var(--color-page); border: 1px solid var(--color-border); border-radius: var(--radius-input); }
+.caption { margin-top: var(--space-2); font-size: var(--font-size-small); line-height: var(--line-height-tight); color: var(--color-muted); }
+
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: var(--font-size-label); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; color: var(--color-muted); }
+.legendItem { display: inline-flex; align-items: center; gap: var(--space-2); }
+.swatch { flex: 0 0 auto; width: var(--diagram-swatch-size); height: var(--diagram-swatch-size); border-radius: 3px; border: var(--diagram-stroke) solid; }
+
+.box[data-tone="question"], .swatch[data-tone="question"] { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.box[data-tone="notes"], .swatch[data-tone="notes"] { background: var(--color-warm-soft); border-color: var(--color-warm); }
+.box[data-tone="service"], .swatch[data-tone="service"] { background: var(--color-card); border-color: var(--color-text); }
+
+.flow { display: flex; flex-direction: column; }
+.row { display: flex; align-items: stretch; }
+.box { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: var(--diagram-stroke) solid; border-radius: var(--diagram-box-radius); }
+.boxTitle { font-size: var(--font-size-small); font-weight: 600; line-height: var(--line-height-tight); overflow-wrap: anywhere; }
+.boxNote { font-size: var(--font-size-diagram-note); line-height: var(--line-height-tight); color: var(--color-muted); }
+.arrow, .linkArrow { fill: none; stroke: var(--color-muted); stroke-width: var(--diagram-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.arrow { flex: 0 0 var(--diagram-arrow-width); width: var(--diagram-arrow-width); height: auto; align-self: center; padding: 0 var(--diagram-arrow-gap); }
+
+.rowLabel { font-family: var(--font-mono); font-size: var(--font-size-label); font-weight: 500; letter-spacing: var(--letter-spacing-label); text-transform: uppercase; line-height: var(--line-height-tight); }
+.rowLabel[data-tone="notes"] { color: var(--color-warm); }
+.rowLabel[data-tone="question"] { color: var(--color-accent); }
+.flow > .rowLabel { margin-bottom: var(--space-2); }
+
+/*
+ * The connector between the two rows. Boxes in a row share the width left after the arrows, so the centre
+ * of box i in a row of n is (100% - (n - 1) * arrow) / n * (i + 0.5) + i * arrow.
+ */
+.link {
+  --x-from: calc((100% - (var(--from-count) - 1) * var(--diagram-arrow-width)) / var(--from-count) * (var(--from-index) + 0.5) + var(--from-index) * var(--diagram-arrow-width));
+  --x-to: calc((100% - (var(--to-count) - 1) * var(--diagram-arrow-width)) / var(--to-count) * (var(--to-index) + 0.5) + var(--to-index) * var(--diagram-arrow-width));
+  position: relative; height: var(--diagram-link-height);
+}
+.linkOut, .linkIn { position: absolute; left: var(--x-to); border: 0 dashed var(--color-warm); }
+.linkOut { top: 0; height: 50%; width: calc(var(--x-from) - var(--x-to)); border-right-width: var(--diagram-stroke); border-bottom-width: var(--diagram-stroke); }
+.linkIn { top: calc(50% - var(--diagram-stroke)); bottom: var(--diagram-arrowhead); border-left-width: var(--diagram-stroke); }
+/* Arrowhead where the connector meets the box below. */
+.linkIn::after { content: ""; position: absolute; left: calc((var(--diagram-arrowhead) + var(--diagram-stroke)) / -2); top: 100%; border: calc(var(--diagram-arrowhead) / 2) solid transparent; border-top: var(--diagram-arrowhead) solid var(--color-warm); border-bottom: 0; }
+.linkLabel { position: absolute; left: calc(var(--x-to) + var(--space-3)); bottom: var(--space-2); font-family: var(--font-mono); font-size: var(--font-size-label); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; line-height: var(--line-height-tight); color: var(--color-warm); }
+.linkArrow { display: none; stroke: var(--color-warm); }
+.link > .rowLabel { position: absolute; left: 0; bottom: var(--space-2); }
+
+@media (max-width: 640px) {
+  .drawing { padding: var(--space-3); }
+  .row { flex-direction: column; }
+  .box { flex: 0 0 auto; }
+  .arrow { flex: 0 0 auto; width: var(--diagram-arrow-width); height: var(--diagram-arrow-width); transform: rotate(90deg); }
+  /* Stacked, the connector is a labelled downward arrow, then the second row's label. */
+  .link { height: auto; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) 0; }
+  .linkOut, .linkIn { display: none; }
+  .linkLabel, .link > .rowLabel { position: static; }
+  .linkLabel { display: flex; align-items: center; justify-content: center; gap: var(--space-2); text-align: center; }
+  .linkArrow { display: block; flex: 0 0 auto; width: var(--diagram-arrow-width); height: var(--diagram-arrow-width); transform: rotate(90deg); }
+}

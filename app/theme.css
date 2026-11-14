@@ -61,11 +61,19 @@
   --spinner-size: 16px;
   --spinner-border-width: 2px;
   --spinner-duration: 0.8s;
-  --font-size-diagram: 15px;
   --font-size-diagram-note: 12px;
   --line-height-tight: 1.35;
-  --stroke-thin: 1.5;
-  --stroke-medium: 2;
+  /* How it Works: the standfirst and the builder's note text, and the note's photo. */
+  --font-size-lead: 18px;
+  --note-photo-size: 44px;
+  /* Diagrams (components/diagrams). The arrow width includes its gap on both sides. */
+  --diagram-stroke: 1.5px;
+  --diagram-box-radius: 10px;
+  --diagram-arrow-width: 28px;
+  --diagram-arrow-gap: 4px;
+  --diagram-arrowhead: 7px;
+  --diagram-link-height: 56px;
+  --diagram-swatch-size: 12px;
   /* dvh variants are applied only inside @supports (height: 100dvh); a var() holding an unsupported unit would invalidate the whole declaration. */
   --panel-height: calc(100vh - var(--space-5) * 2);
   --panel-height-dvh: calc(100dvh - var(--space-5) * 2);
