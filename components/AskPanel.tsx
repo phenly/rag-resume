@@ -45,7 +45,7 @@ export function AskPanel({ candidateName, photoUrl, blurb, starterQuestions, onP
     <div className={styles.panel}>
       <div
         ref={listRef}
-        className={styles.answers}
+        className={cards.length > 0 ? `${styles.answers} ${styles.hasMessages}` : styles.answers}
         role="region"
         aria-label="Answers"
         tabIndex={0}
@@ -75,23 +75,25 @@ export function AskPanel({ candidateName, photoUrl, blurb, starterQuestions, onP
         }}
       >
         <label htmlFor="question" className={styles.label}>Ask about {candidateName}</label>
-        <textarea
-          id="question"
-          ref={inputRef}
-          className={styles.textarea}
-          rows={2}
-          maxLength={1000}
-          value={input}
-          placeholder={`What would you like to know about ${candidateName}?`}
-          onChange={(e) => onInputChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              submit(input);
-            }
-          }}
-        />
-        <button type="submit" className={styles.ask} disabled={busy || !input.trim()}>Ask</button>
+        <div className={styles.composer} data-composer="">
+          <textarea
+            id="question"
+            ref={inputRef}
+            className={styles.textarea}
+            rows={2}
+            maxLength={1000}
+            value={input}
+            placeholder={`What would you like to know about ${candidateName}?`}
+            onChange={(e) => onInputChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                submit(input);
+              }
+            }}
+          />
+          <button type="submit" className={styles.ask} disabled={busy || !input.trim()}>Ask</button>
+        </div>
       </form>
     </div>
   );

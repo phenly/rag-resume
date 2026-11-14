@@ -87,9 +87,17 @@ function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl
           aria-controls="side-menu"
           onClick={() => open ? closeMenu() : setMenu({ pinned, open: true })}
         >
-          <span aria-hidden="true">☰</span>
+          <svg className={styles.menuIcon} viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+            <path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13" />
+          </svg>
         </button>
-        <h1 className={styles.title}>CV-AI · Ask about {candidateName}</h1>
+        {/* One h1 whose text still reads "CV-AI · Ask about <name>"; the dot is replaced visually by a rule. */}
+        <h1 className={styles.title}>
+          <span className={styles.wordmark}>CV-AI</span>{" "}
+          <span className="sr-only">·</span>{" "}
+          <span className={styles.divider} aria-hidden="true" />
+          <span className={styles.subtitle}>Ask about {candidateName}</span>
+        </h1>
       </header>
       <div className={`${styles.layout} ${auto ? styles.autoMenu : pinned && open ? styles.withMenu : ""}`}>
         <SideMenu

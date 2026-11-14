@@ -55,7 +55,7 @@
   /* Mobile breakpoint is 768px; media queries cannot use variables, so it is a literal there. */
   --layout-article-width: 820px;
   --avatar-font-size: 34px;
-  --avatar-border-width: 4px;
+  --avatar-border-width: 3px;
   --spinner-size: 16px;
   --spinner-border-width: 2px;
   --spinner-duration: 0.8s;
@@ -76,7 +76,11 @@
   --tap-target-min: 32px;
   --chip-padding-y: 2px;
   --chip-padding-x: var(--space-3);
-  --font-size-chip: 12.5px;
+  --font-size-chip: 13px;
+  /* The "Based on" line under an answer. */
+  --font-size-note: 12.5px;
+  --menu-button-size: 36px;
+  --menu-icon-size: 18px;
   --radius-bubble: 18px;
   --radius-bubble-tail: 4px;
   --bubble-user-max: 75%;
@@ -85,14 +89,14 @@
   --sidebar-height-dvh: calc(var(--panel-height-dvh) + var(--sidebar-inset) * 2);
   --examples-min-height: 200px;
   --examples-scroll-gap: var(--space-2);
-  --avatar-size: 96px;
+  --avatar-size: 112px;
   --banner-height: 80px;
   /* Top-level side-menu items (links, disclosure toggles, Clear chat) share one look. */
   --menu-item-font-size: var(--font-size-base);
-  --menu-item-font-weight: 600;
+  --menu-item-font-weight: 500;
   --menu-item-line-height: var(--line-height-tight);
   --menu-item-padding: var(--space-2) var(--space-3);
-  --menu-item-color: var(--color-accent);
+  --menu-item-color: var(--color-text);
   --menu-item-hover-background: var(--color-accent-soft);
   --menu-item-gap: var(--space-1);
 }
