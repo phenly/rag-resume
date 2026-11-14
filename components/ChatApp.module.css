@@ -2,7 +2,7 @@
 .topbar { display: flex; align-items: center; gap: var(--space-3); flex: 0 0 auto; }
 .menuButton { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; width: var(--menu-button-size); height: var(--menu-button-size); padding: 0; color: var(--color-text); background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-input); cursor: pointer; transition: background-color var(--motion-hover), border-color var(--motion-hover); }
 .menuButton:hover { background: var(--color-accent-soft); border-color: var(--color-accent); }
-.menuIcon { width: var(--menu-icon-size); height: var(--menu-icon-size); fill: none; stroke: currentColor; stroke-width: var(--stroke-thin); stroke-linecap: round; }
+.menuIcon { width: var(--menu-icon-size); height: var(--menu-icon-size); fill: none; stroke: currentColor; stroke-width: var(--menu-icon-stroke); stroke-linecap: round; }
 .title { display: flex; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; font-size: var(--font-size-base); font-weight: 400; line-height: var(--line-height-display); }
 .wordmark { flex: 0 0 auto; font-family: var(--font-serif); font-size: var(--font-size-title); font-weight: 600; letter-spacing: -0.01em; }
 .divider { flex: 0 0 auto; align-self: stretch; width: 1px; margin: var(--space-1) 0; background: var(--color-border); }

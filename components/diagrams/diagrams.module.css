@@ -146,7 +146,8 @@
 
 @media (max-width: 640px) {
   .dataFlow, .service { grid-template-columns: 1fr; gap: var(--space-2); }
-  .services { gap: var(--space-2); }
+  /* Stacked, the services hang off a rail from the server, so one service does not read as feeding the next. */
+  .services { gap: var(--space-2); margin-left: var(--space-3); padding-left: var(--space-3); border-left: var(--diagram-stroke) solid var(--color-accent); }
   .hop { flex-direction: row; justify-content: center; gap: var(--space-2); padding: 0; text-align: left; }
   .hopLine { order: -1; align-self: center; }
   .hopLine::before { display: none; }

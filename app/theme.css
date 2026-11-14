@@ -79,12 +79,6 @@
   --diagram-entry-height: 14px;
   --diagram-bar-height: 8px;
   --diagram-arrowhead-box: 12px;
-  /* dvh variants are applied only inside @supports (height: 100dvh); a var() holding an unsupported unit would invalidate the whole declaration. */
-  --panel-height: calc(100vh - var(--space-5) * 2);
-  --panel-height-dvh: calc(100dvh - var(--space-5) * 2);
-  --panel-height-mobile: 100vh;
-  --panel-height-mobile-dvh: 100dvh;
-  --panel-min-height: 420px;
   --textarea-min-height: 64px;
   --textarea-max-height: 160px;
   --sidebar-inset: 2px;
@@ -96,12 +90,11 @@
   --font-size-note: 12.5px;
   --menu-button-size: 36px;
   --menu-icon-size: 18px;
+  --menu-icon-stroke: 1.5px;
   --radius-bubble: 18px;
   --radius-bubble-tail: 4px;
   --bubble-user-max: 75%;
   --bubble-answer-max: 85%;
-  --sidebar-height: calc(var(--panel-height) + var(--sidebar-inset) * 2);
-  --sidebar-height-dvh: calc(var(--panel-height-dvh) + var(--sidebar-inset) * 2);
   --examples-min-height: 200px;
   --examples-scroll-gap: var(--space-2);
   --avatar-size: 112px;
