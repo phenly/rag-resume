@@ -3,8 +3,9 @@ import type { RetrievalUnit } from './extract';
 import type { RankedMatch } from './search';
 
 export const WIDE_SELECTION_CONFIG = Object.freeze({
-  version: 'wide-selection-1',
+  version: 'wide-selection-2',
   retrievedLimit: 40,
+  topicLimit: 20,
   // Measured 2026-11-12 on the 61-case coverage run: evidence ranged 36.6-57.5 KB (median 51.4 KB), so
   // 100 KB leaves about 1.7x headroom for corpus growth. The generator limit is 1M tokens and
   // requestByteBound treats a byte as a token (offline receipts show real prompts run at ~0.32
@@ -25,7 +26,7 @@ export function isAlwaysSupplied(unit: RetrievalUnit): boolean {
     || (unit.kind === 'about' && unit.promptText !== unit.searchText);
 }
 
-export function selectWideEvidence(input: { units: readonly RetrievalUnit[]; dense: readonly RankedMatch[] }): WideSelection {
+export function selectWideEvidence(input: { units: readonly RetrievalUnit[]; dense: readonly RankedMatch[]; topicIds?: readonly string[] }): WideSelection {
   const always = input.units.filter(isAlwaysSupplied);
   if (!always.length) return { kind: 'unavailable', reason: 'no-always-units' };
   const alwaysBytes = Buffer.byteLength(renderRetrievalEvidence(always));
@@ -33,8 +34,14 @@ export function selectWideEvidence(input: { units: readonly RetrievalUnit[]; den
 
   const byId = new Map(input.units.map(unit => [unit.id, unit]));
   const seen = new Set(always.map(unit => unit.id));
+  const topicIds = new Set(input.topicIds);
+  // Keep semantic order within each group and reserve room for semantic-only matches.
+  const ranked = topicIds.size ? [
+    ...input.dense.filter(match => topicIds.has(match.id) && !seen.has(match.id)).slice(0, WIDE_SELECTION_CONFIG.topicLimit),
+    ...input.dense,
+  ] : input.dense;
   const candidates: RetrievalUnit[] = [];
-  for (const match of input.dense) {
+  for (const match of ranked) {
     const unit = byId.get(match.id);
     if (!unit || seen.has(unit.id)) continue;
     seen.add(unit.id);

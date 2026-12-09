@@ -8,6 +8,7 @@ import { prepareHybridSearch } from './search';
 import { VOYAGE_EMBEDDING_CONFIG } from './voyage';
 import { VOYAGE_TOKENIZER } from './voyage-tokenizer';
 import { selectWideEvidence, WIDE_SELECTION_CONFIG } from './wide-select';
+import { findTopicEvidence, WIDE_TOPIC_QUERY_VERSION } from './wide-topic';
 import type { PrepareRagPipelineOptions, RagPipeline, RagResolution, RagTrace } from './pipeline';
 
 export const WIDE_PIPELINE_CONFIG = Object.freeze({
@@ -18,7 +19,7 @@ export const WIDE_PIPELINE_CONFIG = Object.freeze({
   promptLayout: { version: 'wide-prompt-1', order: ['shared-prefix', 'always', 'retrieved'],
     alwaysHeading: '# Career context supplied with every answer\n\n',
     cache: { block: 'always', type: 'ephemeral', ttl: '1h' }, omitEmptyRetrieved: true },
-  selection: WIDE_SELECTION_CONFIG, query: RETRIEVAL_QUERY_VERSION,
+  selection: WIDE_SELECTION_CONFIG, query: RETRIEVAL_QUERY_VERSION, topicQuery: WIDE_TOPIC_QUERY_VERSION,
   embedding: VOYAGE_EMBEDDING_CONFIG, tokenizer: VOYAGE_TOKENIZER, prompt: PROMPT_TEMPLATE_VERSION,
 });
 export const WIDE_CONFIG_VERSION: string = createHash('sha256').update(JSON.stringify(WIDE_PIPELINE_CONFIG)).digest('hex');
@@ -106,7 +107,8 @@ export async function prepareWidePipeline(options: PrepareWidePipelineOptions): 
       trace.search = search!.search({ question: query.question, context: query.context, vector: embedded.vectors[0] },
         { denseLimit: index!.units.length, lexicalLimit: 24, candidateLimit: 24 });
       changeStage('selection');
-      const selection = selectWideEvidence({ units: index!.units, dense: trace.search.dense });
+      const topicIds = findTopicEvidence(query.question, index!);
+      const selection = selectWideEvidence({ units: index!.units, dense: trace.search.dense, topicIds });
       changeStage('resolved');
       if (controller.signal.aborted) throw new Error('aborted');
       if (selection.kind === 'unavailable') return unavailableResult(`selection-${selection.reason}`);
