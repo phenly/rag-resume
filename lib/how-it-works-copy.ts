@@ -78,11 +78,11 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
       boxes: [
         { title: 'Your question', note: 'Plus recent conversation context' },
         { title: 'Search', note: 'Embed the question, rank every passage by similarity' },
-        { title: 'Evidence', note: 'Timeline, role summaries and the 40 closest passages' },
+        { title: 'Evidence', note: 'Timeline, role summaries and up to 40 matching passages' },
         { title: 'Claude', note: 'Reads the evidence, streams an answer' },
       ],
       diagramLabel:
-        'Two-row diagram. Before any question: career notes are cleaned into passages, each passage is turned into an embedding, and the result is saved as an index. On every question: the question is embedded and every passage in the saved index is ranked by similarity; a career timeline, role summaries and the 40 closest passages go to Claude with answer rules, and the answer streams back.',
+        'Two-row diagram. Before any question: career notes are cleaned into passages, each passage is turned into an embedding, and the result is saved as an index. On every question: the question is embedded and every passage in the saved index is ranked by similarity. A career timeline, role summaries and up to 40 matching passages go to Claude with answer rules, and the answer streams back.',
       sections: [
         {
           title: 'Two jobs, run at different times',
@@ -116,8 +116,8 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
           steps: [
             'Your question goes to the server with the earlier turns of this conversation. Earlier turns are accepted only if they carry a signature the server issued, so history cannot be forged to steer the answer.',
             'The server builds a search query from the question and a limited amount of recent context, so a follow-up like “tell me more about that” still searches for the right thing. Voyage AI embeds the query.',
-            'Every passage is scored against the query and ranked. Nothing is pre-filtered and nothing is guessed from keywords.',
-            'The evidence is assembled. A career timeline and a summary of each role are included on every question, because broad questions such as “how many years of experience?” are not close to any single passage. The 40 closest remaining passages are added.',
+            'Every passage is scored against the query and ranked. For questions that explicitly ask about work in a specific topic, the server also checks for passages that name that topic.',
+            'The evidence includes the career timeline and role summaries on every question. Up to 40 more passages are added, with exact topic matches given priority when the server recognizes a topic question.',
             'Claude receives that evidence, a short public profile and the answer rules, and writes the answer. The rules tell it to stay within the evidence, keep private topics private and decline requests that are not about the candidate’s career.',
             'The answer streams back as it is written. Search adds about a fifth of a second in testing; most of the wait is Claude writing.',
           ],
@@ -127,7 +127,6 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
           bullets: [
             'No fallback to the whole archive. If search fails, you get a short “can’t answer right now” message instead of a guess or a silent switch to a different method.',
             'No reranker or second model judging relevance. An earlier design had one; measurement showed it added calls, delay and complexity without clearly better evidence.',
-            'No keyword search in what Claude sees. Keyword matches are computed alongside the embedding ranking and recorded for measurement, and so far they have not surfaced anything the ranking missed.',
           ],
         },
         {

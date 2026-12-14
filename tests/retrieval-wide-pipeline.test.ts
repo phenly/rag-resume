@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import { corpusFixture } from './fixtures/corpus';
 import { generateWideUnits, wideFixtureVector, wideRetrievalCorpusFixture } from './fixtures/wide-retrieval-corpus';
@@ -10,9 +11,18 @@ import { prepareWidePipeline, WIDE_CONFIG_VERSION, type PrepareWidePipelineOptio
 import { RETRIEVAL_CONFIG_VERSION } from '../lib/retrieval/pipeline';
 import { assertNever } from '../lib/retrieval/assert-never';
 
-async function setup() {
+const topicEvidenceIds = ['LANTERN-PRISM', 'CLOUD-SILVER'];
+
+async function setup({ withTopic = false } = {}) {
   const f = await corpusFixture(); const corpus = await loadCorpus(f.dir);
   const units = [...wideRetrievalCorpusFixture().units, ...generateWideUnits(128)];
+  if (withTopic) for (const unit of units.filter(unit => topicEvidenceIds.includes(unit.id))) {
+    const example = '\n\nThe team used copper enamel in the exhibit.';
+    unit.searchText += example;
+    unit.promptText += example;
+    unit.indexedHash = createHash('sha256').update(unit.searchText).digest('hex');
+    unit.promptHash = createHash('sha256').update(unit.promptText).digest('hex');
+  }
   const index = sealRetrievalIndex({ schemaVersion: 1, corpusVersion: corpus.version, builtAt: new Date().toISOString(), extractorVersion: EXTRACTOR_VERSION,
     tokenizerVersion: TOKENIZER_VERSION, embedding: VOYAGE_EMBEDDING_CONFIG, units, lexical: buildLexicalStatistics(units), globalRules: '',
     receipt: { sourceEntryCount: units.filter(u => u.kind === 'entry').length, totalUnitCount: units.length, embeddedUnitCount: units.length,
@@ -37,6 +47,39 @@ it('dense trace includes every unit, including ranks 72 and 128', async () => {
   const { options, index } = await setup(); const result = await (await prepareWidePipeline(options)).resolve({ question: 'orchard' });
   expect(result.trace.search?.dense).toHaveLength(index.units.length);
   expect(result.trace.search?.dense[71]).toBeDefined(); expect(result.trace.search?.dense[127]).toBeDefined();
+});
+it.each([
+  'What has Jordan done in copper enamel?',
+  'Tell me what Jordan’s done in copper enamel.',
+])('supplies exact topic evidence from multiple roles outside dense top 40: %s', async question => {
+  const { options, response } = await setup({ withTopic: true });
+  response.vectors = [wideFixtureVector(127)];
+  const pipeline = await prepareWidePipeline(options);
+  const result = await pipeline.resolve({ question });
+  expect(result.kind).toBe('evidence');
+  if (result.kind !== 'evidence') throw new Error('Expected evidence');
+  const denseTop40 = result.trace.search!.dense.slice(0, 40).map(match => match.id);
+  for (const id of topicEvidenceIds) expect(denseTop40).not.toContain(id);
+  expect(result.selected.map(unit => unit.id)).toEqual(expect.arrayContaining(topicEvidenceIds));
+  expect(new Set(result.selected.map(unit => unit.id)).size).toBe(40);
+});
+it.each([
+  'Tell me about Jordan’s career.',
+  'What did Jordan do in the Lantern Workshop?',
+  'What has Jordan done in copper enamel at the Lantern Workshop?',
+  'List every record of what Jordan has done in copper enamel.',
+  'Tell me more.',
+])('keeps dense selection for the control question: %s', async question => {
+  const { options, response } = await setup({ withTopic: true });
+  response.vectors = [wideFixtureVector(127)];
+  const result = await (await prepareWidePipeline(options)).resolve({
+    question, verifiedHistory: [{ question: 'What has Jordan done in copper enamel?', answer: 'A fictional example.' }],
+  });
+  expect(result.kind).toBe('evidence');
+  if (result.kind !== 'evidence') throw new Error('Expected evidence');
+  const always = new Set(result.always!.map(unit => unit.id));
+  const denseTop40 = result.trace.search!.dense.filter(match => !always.has(match.id)).slice(0, 40).map(match => match.id);
+  expect(result.selected.map(unit => unit.id)).toEqual(denseTop40);
 });
 it('index not ready is unavailable', async () => {
   const { options, embed } = await setup(); const pipeline = await prepareWidePipeline({ ...options, loadIndex: async () => ({ status: 'missing' }) });

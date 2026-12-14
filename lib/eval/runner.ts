@@ -1,4 +1,3 @@
-import { WIDE_SELECTION_CONFIG } from '../retrieval/wide-select';
 import { RERANK_CONFIG } from '../retrieval/rerank';
 import { buildSystemPrompt } from '../prompt';
 import type { Corpus } from '../corpus';
@@ -53,7 +52,7 @@ export function grade(c: EvalCase, answer: Answer, judge?: JudgeOutput): Pick<Ca
     const best = retrievalStages.supplied.selectedGoldSetIndex ?? 0;
     const gold = (c.goldChunkSets ?? [c.goldChunks])[best];
     const missing = gold.filter(id => !supplied.includes(id));
-    const candidates = new Set([...alwaysIds, ...(trace.search?.dense ?? []).filter(item => !alwaysIds.includes(item.id)).slice(0, WIDE_SELECTION_CONFIG.retrievedLimit).map(item => item.id)]);
+    const candidates = new Set([...alwaysIds, ...retrievedIds, ...droppedIds]);
     retrievalLosses = {
       'pack-budget': missing.filter(id => droppedIds.includes(id)),
       'not-retrieved': missing.filter(id => !candidates.has(id)),
