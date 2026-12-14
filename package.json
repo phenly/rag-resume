@@ -15,7 +15,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.1.0",
     "@huggingface/tokenizers": "0.2.0",
-    "next": "16.4.2",
+    "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-markdown": "^10.1.0"
@@ -28,7 +28,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^9",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.5.1",
     "jsdom": "^29.1.1",
     "tsx": "^4.23.15",
     "typescript": "^5",
