@@ -73,14 +73,14 @@ describe("ChatApp", () => {
     expect(name.compareDocumentPosition(blurb) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("composer: the question box and Ask sit in one container; the visible label stays outside it", () => {
+  it("composer: the question box and Ask sit in one container; the label stays outside it and is screen-reader only", () => {
     render(<ChatApp {...props} />);
     const box = screen.getByRole("textbox", { name: "Ask about Jordan Example" });
     const composer = box.closest("[data-composer]");
     expect(composer).not.toBeNull();
     expect(within(composer as HTMLElement).getByRole("button", { name: "Ask" })).toBeInTheDocument();
     expect(composer!.querySelector("label")).toBeNull();
-    expect(screen.getByText("Ask about Jordan Example", { selector: "label" })).toBeVisible();
+    expect(screen.getByText("Ask about Jordan Example", { selector: "label" })).toHaveClass("sr-only");
   });
 
   it("desktop: menu pinned open by default; hamburger collapses and re-opens it", () => {

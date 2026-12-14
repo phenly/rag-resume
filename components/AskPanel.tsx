@@ -82,7 +82,8 @@ export function AskPanel({ candidateName, photoUrl, blurb, starterQuestions, onP
           submit(input);
         }}
       >
-        <label htmlFor="question" className={styles.label}>Ask about {candidateName}</label>
+        {/* Screen-reader only: the placeholder already says what to ask; the box keeps its accessible name. */}
+        <label htmlFor="question" className="sr-only">Ask about {candidateName}</label>
         <div className={styles.composer} data-composer="">
           <textarea
             id="question"
