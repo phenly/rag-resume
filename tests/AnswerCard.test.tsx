@@ -16,12 +16,13 @@ describe("AnswerCard", () => {
     expect(screen.getByText("y")).toBeInTheDocument();
   });
 
-  it("renders Based on line only when complete", () => {
+  it("never shows the Based on line, while streaming or complete", () => {
     const text = "Body text.\n\nBased on: Doc A";
     const { rerender } = render(<AnswerCard text={text} status="streaming" />);
     expect(screen.queryByText(/Based on/)).toBeNull();
     rerender(<AnswerCard text={text} status="complete" />);
-    expect(screen.getByText(/Based on: Doc A/)).toBeInTheDocument();
+    expect(screen.queryByText(/Based on/)).toBeNull();
+    expect(screen.getByText("Body text.")).toBeInTheDocument();
   });
 
   it("shows a spinner only while streaming", () => {

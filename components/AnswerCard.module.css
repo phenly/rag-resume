@@ -10,7 +10,6 @@
 .body > :first-child { margin-top: 0; }
 .body > :last-child { margin-bottom: 0; }
 .muted { margin: var(--space-3) 0 0; font-size: var(--font-size-small); color: var(--color-muted); }
-.basedOn { margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--color-border); font-size: var(--font-size-note); color: var(--color-muted); }
 .error { margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-input); background: var(--color-error-soft); color: var(--color-error); font-size: var(--font-size-small); }
 .spinner { display: inline-block; width: var(--spinner-size); height: var(--spinner-size); margin-top: var(--space-2); border: var(--spinner-border-width) solid var(--color-border); border-top-color: var(--color-accent); border-radius: 50%; animation: spin var(--spinner-duration) linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

@@ -5,7 +5,8 @@ import styles from "./AnswerCard.module.css";
 export type CardStatus = "streaming" | "complete" | "incomplete" | "refused" | "error";
 
 export function AnswerCard({ text, status, error }: { text: string; status: CardStatus; error?: string }) {
-  const { body, basedOn } = splitBasedOn(text);
+  // The model's trailing "Based on:" line stays in the raw answer text but is not shown.
+  const { body } = splitBasedOn(text);
   return (
     <section className={styles.card} data-message="answer" aria-busy={status === "streaming"}>
       <span className="sr-only">Answer:</span>
@@ -17,7 +18,6 @@ export function AnswerCard({ text, status, error }: { text: string; status: Card
         </div>
       )}
       {status === "streaming" && <span className={styles.spinner} role="status" aria-label="Loading" />}
-      {status === "complete" && basedOn && <p className={styles.basedOn}>Based on: {basedOn}</p>}
       {status === "incomplete" && <p className={styles.muted}>The answer hit its length limit.</p>}
       {status === "refused" && <p className={styles.muted}>This question was declined.</p>}
       {status === "error" && (
