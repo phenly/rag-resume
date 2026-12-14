@@ -32,8 +32,8 @@ export function SkinToggle() {
   const skin = useSyncExternalStore(subscribe, currentSkin, () => null);
 
   return (
-    <div className={styles.toggle} role="group" aria-label="Site look">
-      <span className={styles.label} aria-hidden="true">Look</span>
+    <div className={styles.toggle} role="group" aria-label="Site style">
+      <span className={styles.label} aria-hidden="true">Style</span>
       {(Object.keys(LABELS) as Skin[]).map((option) => (
         <button
           key={option}

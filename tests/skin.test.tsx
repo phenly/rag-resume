@@ -40,7 +40,7 @@ describe("site look", () => {
   it("the toggle shows the current look, switches the whole page and remembers the choice", async () => {
     document.documentElement.dataset.skin = "cvai";
     render(<SkinToggle />);
-    const group = screen.getByRole("group", { name: "Site look" });
+    const group = screen.getByRole("group", { name: "Site style" });
     expect(group).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "CV-AI" })).toHaveAttribute("aria-pressed", "true");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "PixelBytes" })); });

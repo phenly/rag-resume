@@ -58,7 +58,7 @@ describe("ChatApp", () => {
     expect(button.textContent).toBe("");
   });
 
-  it("side menu: separators after the navigation links, before Clear chat and before the Look toggle", () => {
+  it("side menu: separators after the navigation links, before Clear chat and before the Style toggle", () => {
     render(<ChatApp {...props} />);
     const menu = screen.getByRole("complementary", { name: "Menu" });
     const order = Array.from(menu.querySelectorAll("a, button, hr")).map((el) => el.tagName === "HR" ? "—" : el.textContent);
@@ -146,7 +146,7 @@ describe("ChatApp", () => {
     expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("menu items, in order: About <first name>, How CV-AI Works, Try asking, Try to break it, Clear chat, then the Look toggle", () => {
+  it("menu items, in order: About <first name>, How CV-AI Works, Try asking, Try to break it, Clear chat, then the Style toggle", () => {
     render(<ChatApp {...props} />);
     const menu = screen.getByRole("complementary", { name: "Menu" });
     expect(within(menu).getByRole("link", { name: "About Jordan" })).toHaveAttribute("href", "/about");

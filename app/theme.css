@@ -112,7 +112,7 @@
 }
 
 /* PixelBytes look: the pixelbytes.net dark palette and fonts on the same layout. Chosen by CVAI_SKIN
-   (site default) or the menu's Look toggle (lib/skin.ts). Every colour and font token is replaced here. */
+   (site default) or the menu's Style toggle (lib/skin.ts). Every colour and font token is replaced here. */
 :root[data-skin="pixelbytes"] {
   color-scheme: dark;
   --color-page: #0a0e15;
