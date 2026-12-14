@@ -1,0 +1,159 @@
+/* One stylesheet for every How it Works diagram. Tones: question (teal), notes (warm), service (ink outline). */
+.figure { margin: var(--space-5) 0; }
+.drawing { padding: var(--space-4); background: var(--color-page); border: 1px solid var(--color-border); border-radius: var(--radius-input); }
+.caption { margin-top: var(--space-2); font-size: var(--font-size-small); line-height: var(--line-height-tight); color: var(--color-muted); }
+
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: var(--font-size-label); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; color: var(--color-muted); }
+.legendItem { display: inline-flex; align-items: center; gap: var(--space-2); }
+.swatch { flex: 0 0 auto; width: var(--diagram-swatch-size); height: var(--diagram-swatch-size); border-radius: 3px; border: var(--diagram-stroke) solid; }
+
+.box[data-tone="question"], .swatch[data-tone="question"] { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.box[data-tone="notes"], .swatch[data-tone="notes"] { background: var(--color-warm-soft); border-color: var(--color-warm); }
+.box[data-tone="service"], .swatch[data-tone="service"] { background: var(--color-card); border-color: var(--color-text); }
+
+.flow { display: flex; flex-direction: column; }
+.row { display: flex; align-items: stretch; }
+.box { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: var(--diagram-stroke) solid; border-radius: var(--diagram-box-radius); }
+.boxTitle { font-size: var(--font-size-small); font-weight: 600; line-height: var(--line-height-tight); overflow-wrap: anywhere; }
+.boxNote { font-size: var(--font-size-diagram-note); line-height: var(--line-height-tight); color: var(--color-muted); }
+.arrow, .linkArrow { fill: none; stroke: var(--color-muted); stroke-width: var(--diagram-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.arrow { flex: 0 0 var(--diagram-arrow-width); width: var(--diagram-arrow-width); height: auto; align-self: center; padding: 0 var(--diagram-arrow-gap); }
+
+.rowLabel { font-family: var(--font-mono); font-size: var(--font-size-label); font-weight: 500; letter-spacing: var(--letter-spacing-label); text-transform: uppercase; line-height: var(--line-height-tight); }
+.rowLabel[data-tone="notes"] { color: var(--color-warm); }
+.rowLabel[data-tone="question"] { color: var(--color-accent); }
+.flow > .rowLabel { margin-bottom: var(--space-2); }
+
+/*
+ * The connector between the two rows. Boxes in a row share the width left after the arrows, so the centre
+ * of box i in a row of n is (100% - (n - 1) * arrow) / n * (i + 0.5) + i * arrow.
+ */
+.link {
+  --x-from: calc((100% - (var(--from-count) - 1) * var(--diagram-arrow-width)) / var(--from-count) * (var(--from-index) + 0.5) + var(--from-index) * var(--diagram-arrow-width));
+  --x-to: calc((100% - (var(--to-count) - 1) * var(--diagram-arrow-width)) / var(--to-count) * (var(--to-index) + 0.5) + var(--to-index) * var(--diagram-arrow-width));
+  position: relative; height: var(--diagram-link-height);
+}
+.linkOut, .linkIn { position: absolute; left: var(--x-to); border: 0 dashed var(--color-warm); }
+.linkOut { top: 0; height: 50%; width: calc(var(--x-from) - var(--x-to)); border-right-width: var(--diagram-stroke); border-bottom-width: var(--diagram-stroke); }
+.linkIn { top: calc(50% - var(--diagram-stroke)); bottom: var(--diagram-arrowhead); border-left-width: var(--diagram-stroke); }
+/* Arrowhead where the connector meets the box below. */
+.linkIn::after { content: ""; position: absolute; left: calc((var(--diagram-arrowhead) + var(--diagram-stroke)) / -2); top: 100%; border: calc(var(--diagram-arrowhead) / 2) solid transparent; border-top: var(--diagram-arrowhead) solid var(--color-warm); border-bottom: 0; }
+.linkLabel { position: absolute; left: calc(var(--x-to) + var(--space-3)); bottom: var(--space-2); font-family: var(--font-mono); font-size: var(--font-size-label); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; line-height: var(--line-height-tight); color: var(--color-warm); }
+.linkArrow { display: none; stroke: var(--color-warm); }
+.link > .rowLabel { position: absolute; left: 0; bottom: var(--space-2); }
+
+@media (max-width: 640px) {
+  .drawing { padding: var(--space-3); }
+  .row { flex-direction: column; }
+  .box { flex: 0 0 auto; }
+  .arrow { flex: 0 0 auto; width: var(--diagram-arrow-width); height: var(--diagram-arrow-width); transform: rotate(90deg); }
+  /* Stacked, the connector is a labelled downward arrow, then the second row's label. */
+  .link { height: auto; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) 0; }
+  .linkOut, .linkIn { display: none; }
+  .linkLabel, .link > .rowLabel { position: static; }
+  .linkLabel { display: flex; align-items: center; justify-content: center; gap: var(--space-2); text-align: center; }
+  .linkArrow { display: block; flex: 0 0 auto; width: var(--diagram-arrow-width); height: var(--diagram-arrow-width); transform: rotate(90deg); }
+}
+
+.arrowDown { display: block; flex: 0 0 auto; width: var(--diagram-arrow-width); height: var(--diagram-arrow-width); fill: none; stroke: var(--color-muted); stroke-width: var(--diagram-stroke); stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); }
+.line { display: block; height: var(--diagram-line-height); border-radius: var(--diagram-line-height); background: var(--color-border); }
+.line:nth-child(3n) { width: 70%; }
+
+/* Diagram 1: the resume beside the archive. */
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); align-items: center; }
+.versusSide { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; text-align: center; }
+.versusSide > .rowLabel { color: var(--color-muted); }
+.pages { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); width: 100%; max-width: 17rem; }
+.page { display: flex; flex-direction: column; gap: var(--diagram-line-gap); min-width: 0; aspect-ratio: 17 / 22; padding: var(--space-3) var(--space-2); background: var(--color-card); border: 1px solid var(--color-border); border-radius: 4px; text-align: left; }
+.headline { display: flex; flex-direction: column; gap: var(--diagram-line-gap); margin-bottom: var(--space-1); font-size: var(--font-size-label); font-weight: 600; line-height: var(--line-height-tight); }
+.ask { max-width: 100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-bubble-tail) var(--radius-bubble); background: var(--color-accent); color: var(--color-on-accent); font-size: var(--font-size-small); line-height: var(--line-height-tight); }
+.stack { display: flex; flex-direction: column; gap: 3px; width: 100%; max-width: 15rem; }
+.entry { display: flex; flex-direction: column; justify-content: center; min-height: var(--diagram-entry-height); padding: 0 var(--space-2); background: var(--color-card); border: 1px solid var(--color-border); border-radius: 4px; }
+.entry > .line { width: 60%; }
+.entry[data-picked="true"] { padding: var(--space-1) var(--space-2); background: var(--color-accent-soft); border: var(--diagram-stroke) solid var(--color-accent); font-size: var(--font-size-label); font-weight: 600; line-height: var(--line-height-tight); text-align: left; }
+.versusSide > .box { flex: 0 0 auto; max-width: 17rem; font-size: var(--font-size-small); line-height: var(--line-height-tight); text-align: left; }
+
+/* Diagram 3: one entry before and after the export step. */
+.beforeAfter { display: flex; align-items: flex-start; }
+.beforeAfter > .arrow { align-self: center; }
+.stage { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.stage > .rowLabel { color: var(--color-muted); }
+.stage > .rowLabel[data-tone="notes"] { color: var(--color-warm); }
+.sheet, .filter { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--diagram-box-radius); }
+.sheet { background: var(--color-card); border: 1px solid var(--color-border); }
+.filter { background: var(--color-warm-soft); border: var(--diagram-stroke) solid var(--color-warm); }
+.sheet p, .sheetText, .extra { margin: 0; max-width: none; font-size: var(--font-size-diagram-note); line-height: 1.45; }
+.mark { padding: 1px 3px; border-radius: 3px; background: var(--color-warm-soft); box-shadow: inset 0 -1.5px 0 var(--color-warm); color: inherit; }
+.extra { padding: var(--space-1) var(--space-2); border-radius: 4px; background: var(--color-warm-soft); box-shadow: inset 2px 0 0 var(--color-warm); }
+.extraLabel { display: block; font-family: var(--font-mono); font-size: var(--font-size-label); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; color: var(--color-warm); }
+.actions { margin: 0; padding-left: var(--space-4); font-size: var(--font-size-diagram-note); line-height: 1.35; }
+.actions li + li { margin-top: var(--space-1); }
+.actions li::marker { color: var(--color-warm); }
+
+/* Diagram 4: meaning space. */
+.space { position: relative; width: 100%; max-width: 34rem; margin: 0 auto; }
+.spaceDots { position: absolute; inset: 0; width: 100%; height: 100%; }
+.spaceDot { fill: var(--color-muted); opacity: 0.55; }
+.spaceLine { stroke: var(--color-accent); stroke-width: 0.5; }
+.spaceRing { fill: var(--color-accent-soft); stroke: var(--color-accent); stroke-width: 0.4; }
+.spaceQuestion { fill: var(--color-accent); }
+.spaceLabel { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-mono); font-size: var(--font-size-label); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; line-height: 1; white-space: nowrap; color: var(--color-muted); }
+.spaceLabel[data-question="true"] { right: calc(100% - var(--dot-x) + 4.5%); transform: translateY(-50%); font-weight: 600; color: var(--color-accent); }
+
+/* Diagram 5: the request Claude receives, as a stack of layers. */
+.request { display: flex; flex-direction: column; gap: var(--space-2); max-width: 34rem; margin: 0 auto; }
+.layer { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--color-accent-soft); border: var(--diagram-stroke) solid var(--color-accent); border-radius: var(--diagram-box-radius); }
+.layerHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+.tag { font-family: var(--font-mono); font-size: var(--font-size-label); font-weight: 500; letter-spacing: var(--letter-spacing-label); text-transform: uppercase; line-height: var(--line-height-tight); color: var(--color-accent); }
+.ranked { display: flex; flex-direction: column; gap: var(--diagram-line-gap); margin-top: var(--space-2); }
+.rankRow { display: flex; align-items: center; gap: var(--space-2); min-height: var(--diagram-bar-height); }
+.rankBar { flex: 0 0 auto; width: calc(72% - var(--rank) * 44%); height: var(--diagram-bar-height); border-radius: 3px; }
+.rankBar[data-bar="sent"] { background: var(--color-accent); opacity: calc(1 - var(--rank) * 0.7); }
+.rankBar[data-bar="rest"] { background: var(--color-disabled); }
+.rankLabel, .cut { font-family: var(--font-mono); font-size: var(--font-size-label); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; line-height: 1; white-space: nowrap; }
+.rankLabel { color: var(--color-accent); }
+.rankLabel[data-rest="true"] { color: var(--color-muted); }
+.cut { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-1) 0; font-weight: 600; color: var(--color-muted); }
+.cut::before, .cut::after { content: ""; flex: 1 1 0; border-top: var(--diagram-stroke) dashed var(--color-muted); }
+
+/* Diagram 6: who sees what. Browser, server, then one labelled arrow to each outside service. */
+.dataFlow { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 2.5fr); align-items: center; }
+.dataFlow > .box { flex: none; }
+.services { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.service { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; }
+.hop { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; padding: 0 var(--space-1); text-align: center; }
+.hopLabel { font-size: var(--font-size-diagram-note); line-height: 1.35; }
+.hopLabel::first-letter { text-transform: uppercase; }
+.hopLine { display: flex; align-items: center; align-self: stretch; }
+/* The shaft stretches to the boxes on either side; the arrow's own shaft overlaps its end. */
+.hopLine::before { content: ""; flex: 1 1 0; margin-right: calc(var(--diagram-arrow-width) * -0.9); border-top: var(--diagram-stroke) solid var(--color-accent); }
+.hopArrow { flex: 0 0 auto; width: var(--diagram-arrow-width); height: var(--diagram-arrowhead-box); fill: none; stroke: var(--color-accent); stroke-width: var(--diagram-stroke); stroke-linecap: round; stroke-linejoin: round; }
+
+/* Diagram 7: two kinds of test, side by side. */
+.tracks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); align-items: start; }
+.track { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.track > .rowLabel { color: var(--color-accent); }
+.track .ask { align-self: flex-end; }
+.sheet[data-dashed="true"] { border-style: dashed; border-color: var(--color-muted); }
+.extraLabel[data-plain="true"] { color: var(--color-muted); }
+.checkRow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); font-size: var(--font-size-diagram-note); line-height: 1.35; }
+.checkState { font-family: var(--font-mono); font-size: var(--font-size-label); letter-spacing: var(--letter-spacing-label); text-transform: uppercase; color: var(--color-accent); text-align: right; }
+.check { width: var(--diagram-swatch-size); height: var(--diagram-swatch-size); fill: none; stroke: var(--color-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.checkRow[data-pass="false"] .check { stroke: var(--color-error); }
+.checkRow[data-pass="false"] .checkState { color: var(--color-error); }
+.checkRow[data-pass="false"] .checkText { color: var(--color-muted); }
+.verdict { padding-top: var(--space-2); border-top: 1px solid var(--color-border); font-size: var(--font-size-diagram-note); font-weight: 600; line-height: 1.35; }
+
+@media (max-width: 640px) {
+  .dataFlow, .service { grid-template-columns: 1fr; gap: var(--space-2); }
+  /* Stacked, the services hang off a rail from the server, so one service does not read as feeding the next. */
+  .services { gap: var(--space-2); margin-left: var(--space-3); padding-left: var(--space-3); border-left: var(--diagram-stroke) solid var(--color-accent); }
+  .hop { flex-direction: row; justify-content: center; gap: var(--space-2); padding: 0; text-align: left; }
+  .hopLine { order: -1; align-self: center; }
+  .hopLine::before { display: none; }
+  .hopArrow { height: var(--diagram-arrow-width); transform: rotate(90deg); }
+  .tracks { grid-template-columns: 1fr; }
+  .versus { grid-template-columns: 1fr; }
+  .beforeAfter { flex-direction: column; align-items: stretch; gap: var(--space-1); }
+  .stage { flex: 0 0 auto; }
+}

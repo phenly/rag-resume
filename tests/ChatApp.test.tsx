@@ -46,6 +46,43 @@ describe("ChatApp", () => {
     expect(document.getElementById(button.getAttribute("aria-controls")!)).toBeInTheDocument();
   });
 
+  it("top bar: one h1 with a CV-AI wordmark, and a Menu button drawn as an icon, not a glyph", () => {
+    render(<ChatApp {...props} />);
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0].textContent).toBe("CV-AI · Ask about Jordan Example");
+    expect(within(headings[0]).getByText("CV-AI")).toBeInTheDocument();
+    expect(within(headings[0]).getByText("Ask about Jordan Example")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Menu" });
+    expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(button.textContent).toBe("");
+  });
+
+  it("side menu: a separator after the two navigation links and another before Clear chat", () => {
+    render(<ChatApp {...props} />);
+    const menu = screen.getByRole("complementary", { name: "Menu" });
+    const order = Array.from(menu.querySelectorAll("a, button, hr")).map((el) => el.tagName === "HR" ? "—" : el.textContent);
+    expect(order).toEqual(["About Jordan", "How CV-AI Works", "—", "Try asking (2)", "Try to break it (1)", "—", "Clear chat"]);
+  });
+
+  it("first screen: shows the name under the photo, then the blurb", () => {
+    render(<ChatApp {...props} />);
+    const region = screen.getByRole("region", { name: "Answers" });
+    const name = within(region).getByText("Jordan Example");
+    const blurb = within(region).getByText("Ask anything.");
+    expect(name.compareDocumentPosition(blurb) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("composer: the question box and Ask sit in one container; the visible label stays outside it", () => {
+    render(<ChatApp {...props} />);
+    const box = screen.getByRole("textbox", { name: "Ask about Jordan Example" });
+    const composer = box.closest("[data-composer]");
+    expect(composer).not.toBeNull();
+    expect(within(composer as HTMLElement).getByRole("button", { name: "Ask" })).toBeInTheDocument();
+    expect(composer!.querySelector("label")).toBeNull();
+    expect(screen.getByText("Ask about Jordan Example", { selector: "label" })).toBeVisible();
+  });
+
   it("desktop: menu pinned open by default; hamburger collapses and re-opens it", () => {
     render(<ChatApp {...props} />);
     const button = screen.getByRole("button", { name: "Menu" });

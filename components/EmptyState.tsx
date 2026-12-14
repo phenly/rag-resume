@@ -23,7 +23,8 @@ export function EmptyState({ photoUrl, name, blurb }: Props) {
       ) : (
         <div className={styles.photo} aria-hidden="true">{initials(name)}</div>
       )}
-      <p className={styles.text}>{blurb}</p>
+      <p className={styles.name}>{name}</p>
+      <p className={styles.pitch}>{blurb}</p>
       <p className={styles.text}>
         Or you can <Link href="/how-it-works" className={styles.link}>see how this app works →</Link>
       </p>

@@ -3,6 +3,7 @@ import { copyFile, lstat, mkdir, readFile, readdir, realpath, rename, rm, writeF
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadCorpus } from '../lib/corpus';
+import { redactContacts } from '../lib/redact';
 import { loadRetrievalSnapshot, requireFreshRetrievalIndex } from '../lib/retrieval/load';
 
 const exists = async (p: string) => lstat(p).then(() => true, (e: NodeJS.ErrnoException) => { if (e.code === 'ENOENT') return false; throw e; });
@@ -56,10 +57,10 @@ export async function stageDeployCorpus(source: string, output: string, options:
     manifest.documentsFrom = 'bot-export.json';
     await writeFile(path.join(temp, manifest.documentsFrom), JSON.stringify(metadata) + '\n');
     const profile = JSON.parse(await readFile(path.join(temp, 'profile.json'), 'utf8'));
-    if (profile.photo) {
-      profile.photo = await copy(profile.photo, `photo${path.extname(profile.photo)}`);
-      await writeFile(path.join(temp, 'profile.json'), JSON.stringify(profile) + '\n');
-    }
+    if (profile.photo) profile.photo = await copy(profile.photo, `photo${path.extname(profile.photo)}`);
+    // The builder's note is shown on the public site: stage it with contact details already removed.
+    if (Array.isArray(profile.builderNote)) profile.builderNote = profile.builderNote.map((p: unknown) => typeof p === 'string' ? redactContacts(p) : p);
+    if (profile.photo || profile.builderNote) await writeFile(path.join(temp, 'profile.json'), JSON.stringify(profile) + '\n');
     await writeFile(path.join(temp, 'corpus.json'), JSON.stringify(manifest) + '\n');
     await copy('retrieval-index.json', 'retrieval-index.json');
     const stagedCorpus = await loadCorpus(temp);

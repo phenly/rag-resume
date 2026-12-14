@@ -1,11 +1,18 @@
-.card { align-self: flex-start; max-width: var(--bubble-answer-max); min-width: 0; overflow-wrap: anywhere; background: var(--color-card); border-radius: var(--radius-bubble); border-bottom-left-radius: var(--radius-bubble-tail); box-shadow: var(--shadow-card); padding: var(--space-3) var(--space-4); }
+.card { align-self: flex-start; max-width: var(--bubble-answer-max); min-width: 0; overflow-wrap: anywhere; background: var(--color-card); border-radius: var(--radius-bubble); border-bottom-left-radius: var(--radius-bubble-tail); box-shadow: var(--shadow-card); padding: var(--space-4); animation: enter var(--motion-enter) ease-out; }
+.body p, .body ul, .body ol, .body table, .body pre { margin: 0 0 var(--space-3); }
+.body ul, .body ol { padding-left: var(--space-5); }
+.body li + li { margin-top: var(--space-1); }
+.body h1, .body h2, .body h3, .body h4 { margin: var(--space-4) 0 var(--space-2); font-size: var(--font-size-base); font-weight: 600; }
+.body th { text-align: left; font-weight: 600; background: var(--color-page); }
 .body pre { max-width: 100%; overflow-x: auto; padding: var(--space-2) var(--space-3); background: var(--color-page); border-radius: var(--radius-input); font-size: var(--font-size-small); }
 .body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .body th, .body td { padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); }
 .body > :first-child { margin-top: 0; }
 .body > :last-child { margin-bottom: 0; }
 .muted { margin: var(--space-3) 0 0; font-size: var(--font-size-small); color: var(--color-muted); }
+.basedOn { margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--color-border); font-size: var(--font-size-note); color: var(--color-muted); }
 .error { margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-input); background: var(--color-error-soft); color: var(--color-error); font-size: var(--font-size-small); }
 .spinner { display: inline-block; width: var(--spinner-size); height: var(--spinner-size); margin-top: var(--space-2); border: var(--spinner-border-width) solid var(--color-border); border-top-color: var(--color-accent); border-radius: 50%; animation: spin var(--spinner-duration) linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+@keyframes enter { from { opacity: 0; transform: translateY(var(--motion-enter-rise)); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } .card { animation: none; } }

@@ -4,9 +4,14 @@ import type { Corpus, Profile } from "./corpus";
 const sha256 = (value: string | Buffer): string =>
   createHash("sha256").update(value).digest("hex");
 
-function profileWithoutPhoto(profile: Profile): Omit<Profile, "photo"> {
+/**
+ * The photo is hashed by its bytes, not its path. The builder's note is display only: leaving it out means
+ * editing it never makes the retrieval index stale or changes what an eval run is compared against.
+ */
+function profileWithoutPhoto(profile: Profile): Omit<Profile, "photo" | "builderNote"> {
   const content = { ...profile };
   delete content.photo;
+  delete content.builderNote;
   return content;
 }
 

@@ -13,6 +13,11 @@ export type Profile = {
   photo?: string; // path relative to the corpus dir
   starterQuestions: string[];
   breakItQuestions: string[];
+  /**
+   * First-person note shown on the How it Works page, one string per paragraph, contacts already redacted.
+   * Display only: it is never sent to a model, never indexed and not part of the corpus version.
+   */
+  builderNote?: string[];
 };
 export type CorpusDocument = { title: string; text: string }; // text already redacted
 export type Corpus = {
@@ -122,6 +127,8 @@ function validateProfile(p: unknown): Profile {
     throw new CorpusError("profile.json: links must be an array of {label, url}");
   if (p.photo !== undefined && !isNonEmpty(p.photo))
     throw new CorpusError("profile.json: photo must be a non-empty string");
+  if (p.builderNote !== undefined && !(Array.isArray(p.builderNote) && p.builderNote.every(isNonEmpty)))
+    throw new CorpusError("profile.json: builderNote must be an array of non-empty strings");
   // Return only the known fields so stray keys in profile.json never reach the client.
   return {
     name: p.name as string,
@@ -132,6 +139,7 @@ function validateProfile(p: unknown): Profile {
     starterQuestions: p.starterQuestions as string[],
     breakItQuestions: p.breakItQuestions as string[],
     ...(p.photo !== undefined ? { photo: p.photo as string } : {}),
+    ...(p.builderNote !== undefined ? { builderNote: (p.builderNote as string[]).map(redactContacts) } : {}),
   };
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { howItWorksCopy, howItWorksMode } from '@/lib/how-it-works-copy';
+import { builderNoteLabel, howItWorksCopy, howItWorksMode } from '@/lib/how-it-works-copy';
 
 const text = (mode: 'whole' | 'wide' | 'jev') => JSON.stringify(howItWorksCopy(mode));
 
@@ -53,5 +53,48 @@ describe('how it works copy', () => {
     ]);
     expect(text('wide')).toContain('cosine similarity');
     expect(text('wide')).toContain('No fallback to the whole archive');
+  });
+
+  it('every mode has a standfirst, a generic opening, a diagram caption and the limits paragraph', () => {
+    for (const mode of ['whole', 'wide', 'jev'] as const) {
+      const copy = howItWorksCopy(mode);
+      expect(copy.standfirst).not.toBe('');
+      expect(copy.intro).toContain('private archive of career notes');
+      expect(copy.diagramCaption).not.toBe('');
+      expect(copy.limits).toContain('Answers come only from the archive');
+    }
+  });
+
+  it('wide draws two labelled rows joined by the saved index and ending in the streamed answer', () => {
+    const wide = howItWorksCopy('wide');
+    expect(wide.rowLabels).toEqual({ notes: 'When the notes change', question: 'On every question' });
+    expect(wide.indexBoxes?.map((b) => b.title)).toEqual(['Career notes', 'Passages', 'Embeddings', 'Saved index']);
+    expect(wide.boxes.map((b) => b.title)).toEqual(['Your question', 'Search', 'Evidence', 'Claude']);
+    expect(wide.outcome?.title).toBe('Streamed answer');
+    expect(wide.indexLink).toMatch(/saved index feeds search/i);
+    expect(wide.diagramLabel).toContain('When the notes change');
+    expect(wide.legend.map((l) => l.tone)).toEqual(['notes', 'question', 'service']);
+  });
+
+  it('whole and jev keep one unlabelled row and invent nothing for the index', () => {
+    for (const mode of ['whole', 'jev'] as const) {
+      const copy = howItWorksCopy(mode);
+      expect(copy.rowLabels).toBeUndefined();
+      expect(copy.outcome).toBeUndefined();
+      expect(copy.indexLink).toBeUndefined();
+      expect(copy.legend.map((l) => l.tone)).toEqual(['question', 'service']);
+    }
+  });
+
+  it('marks Claude as an outside service in every mode', () => {
+    for (const mode of ['whole', 'wide', 'jev'] as const) {
+      const service = howItWorksCopy(mode).boxes.filter((b) => b.tone === 'service');
+      expect(service.map((b) => b.title.replace(/^\d+\. /, ''))).toEqual(['Claude']);
+    }
+  });
+
+  it('labels the builder note with the first name', () => {
+    expect(builderNoteLabel('Jordan Example')).toBe('A note from Jordan');
+    expect(builderNoteLabel('  Robin  ')).toBe('A note from Robin');
   });
 });

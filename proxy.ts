@@ -36,10 +36,10 @@ const INVITE_PAGE = `<!DOCTYPE html>
 <meta name="robots" content="noindex">
 <title>Invite link needed</title>
 <style>
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f3f2ef; color: #191919; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-main { max-width: 28rem; margin: 24px; padding: 24px 28px; background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px #e0dfdc; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f5f1e8; color: #1d1b18; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 28rem; margin: 24px; padding: 24px 28px; background: #fffdf9; border-radius: 14px; box-shadow: 0 0 0 1px #e3dccd; }
 h1 { margin: 0 0 8px; font-size: 20px; }
-p { margin: 0; color: #444; }
+p { margin: 0; color: #4a453d; }
 </style>
 </head>
 <body>

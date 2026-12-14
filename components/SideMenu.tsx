@@ -70,8 +70,10 @@ export function SideMenu({ open, pinned, onClose, onClear, clearDisabled, candid
         )}
         <Link href="/about" className={menuItem.item} onClick={() => { if (!pinned) onClose(); }}>About {firstName}</Link>
         <Link href="/how-it-works" className={menuItem.item} onClick={() => { if (!pinned) onClose(); }}>How CV-AI Works</Link>
+        <hr className={styles.rule} />
         <TryAskingQuestions questions={starterQuestions} disabled={pickDisabled} onPick={onPick} />
         <BreakItQuestions breakItQuestions={breakItQuestions} disabled={pickDisabled} onPick={onPick} />
+        <hr className={styles.rule} />
         <button
           type="button"
           className={menuItem.item}

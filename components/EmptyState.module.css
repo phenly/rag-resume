@@ -1,4 +1,6 @@
-.empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); margin: auto; max-width: 32rem; text-align: center; }
-.photo { width: var(--avatar-size); height: var(--avatar-size); border-radius: 50%; object-fit: cover; display: flex; align-items: center; justify-content: center; background: var(--color-accent); color: var(--color-on-accent); font-size: var(--avatar-font-size); font-weight: 600; }
-.text { margin: 0; color: var(--color-muted); }
+.empty { display: flex; flex-direction: column; align-items: center; margin: auto; max-width: 30rem; text-align: center; }
+.photo { flex: 0 0 auto; width: var(--avatar-size); height: var(--avatar-size); border-radius: 50%; border: var(--avatar-border-width) solid var(--color-card); box-shadow: 0 0 0 1px var(--color-border); object-fit: cover; display: flex; align-items: center; justify-content: center; background: var(--color-accent); color: var(--color-on-accent); font-size: var(--avatar-font-size); font-weight: 600; }
+.name { margin: var(--space-3) 0 0; font-family: var(--font-serif); font-size: var(--font-size-title); font-weight: 600; line-height: var(--line-height-display); }
+.pitch { margin: var(--space-4) 0 0; font-family: var(--font-serif); font-size: var(--font-size-pitch); line-height: var(--line-height-tight); color: var(--color-text); text-wrap: balance; }
+.text { margin: var(--space-4) 0 0; font-size: var(--font-size-small); color: var(--color-muted); }
 .link { color: var(--color-accent); font-weight: 600; }

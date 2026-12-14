@@ -67,3 +67,29 @@ describe("ProfileCard photo", () => {
     expect(screen.getByText("JE")).toBeInTheDocument();
   });
 });
+
+describe("ProfileCard structure", () => {
+  it("has the name as the page heading and About as a labelled section", () => {
+    render(<ProfileCard profile={profile} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Jordan Example" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "About" })).toBeInTheDocument();
+    expect(screen.getByText("About Jordan.")).toBeInTheDocument();
+  });
+
+  it("renders the links as a list named by its Links label", () => {
+    render(
+      <ProfileCard
+        profile={{ ...profile, links: [...profile.links, { label: "Writing", url: "https://example.com/w" }] }}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "Links" });
+    expect(list.querySelectorAll("li")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Portfolio" })).toHaveAttribute("target", "_blank");
+  });
+
+  it("omits the Links label and list when there are no links", () => {
+    render(<ProfileCard profile={{ ...profile, links: [] }} />);
+    expect(screen.queryByRole("heading", { name: "Links" })).toBeNull();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+});

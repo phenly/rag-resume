@@ -17,7 +17,7 @@ export function AnswerCard({ text, status, error }: { text: string; status: Card
         </div>
       )}
       {status === "streaming" && <span className={styles.spinner} role="status" aria-label="Loading" />}
-      {status === "complete" && basedOn && <p className={styles.muted}>Based on: {basedOn}</p>}
+      {status === "complete" && basedOn && <p className={styles.basedOn}>Based on: {basedOn}</p>}
       {status === "incomplete" && <p className={styles.muted}>The answer hit its length limit.</p>}
       {status === "refused" && <p className={styles.muted}>This question was declined.</p>}
       {status === "error" && (

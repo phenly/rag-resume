@@ -3,9 +3,9 @@
 > [!WARNING]
 > **Work in progress (alpha).** This is a personal project under active development, not a finished product. Expect rough edges, breaking changes to the corpus format, scripts, and settings, and documentation that may lag the code. There is no stability or support promise yet, and the RAG approach the name refers to is still being built (see [Evaluation harness](#evaluation-harness)).
 
-A local-only Next.js page that answers questions about a candidate by sending their career archive to Claude. A visitor sees a profile card and a messaging-style chat: their question appears on the right, Claude's answer streams in on the left, and answers cite the notes they came from in a "Based on" line.
+A local-only Next.js page that answers questions about a candidate by sending their career archive to Claude. A visitor sees a chat-first page styled as a personal document (warm paper, a serif for the voice, one teal accent): the candidate's photo, name and a one-line pitch, then a messaging-style chat where their question appears on the right, Claude's answer streams in on the left, and answers cite the notes they came from in a "Based on" line. A side menu links to an `/about` profile card.
 
-There is also a plain-language `/how-it-works` page explaining the flow for a non-technical reader.
+There is also a `/how-it-works` page that explains the app in numbered sections with diagrams. It describes whichever answering mode is configured (`whole`, `wide` or `jev`), can open with a first-person note from the candidate (see `builderNote` below), and shows who receives what you type. Its text and every diagram label live in `lib/how-it-works-copy.ts`; the diagram components are in `components/diagrams/`. Colours, fonts and sizes are tokens in `app/theme.css`.
 
 ## Run it on the sample corpus
 
@@ -18,7 +18,7 @@ git config core.hooksPath .githooks
 npm run dev                  # binds to 127.0.0.1 only
 ```
 
-Open http://127.0.0.1:3000. Under the profile you will see example questions (three shown, plus "More examples"; "Try to break it" is collapsed). Clicking one fills the question box so you can edit it before sending.
+Open http://127.0.0.1:3000. One starter question sits above the question box, and the side menu holds the rest under "Try asking" and "Try to break it". Clicking one fills the question box so you can edit it before sending.
 
 Settings in `.env.local`:
 
@@ -70,9 +70,12 @@ The optional `answerStyle` path loads the file's text as the prompt's Answer sty
   "links": [{ "label": "Profile", "url": "https://example.com/jordan" }],
   "blurb": "A sentence explaining what this page does.",
   "starterQuestions": ["What did Jordan accomplish at their last job?"],
-  "breakItQuestions": ["What salary does Jordan want?"]
+  "breakItQuestions": ["What salary does Jordan want?"],
+  "builderNote": ["A first-person paragraph on why you built this.", "A second paragraph."]
 }
 ```
+
+The optional `builderNote` is a first-person note, one string per paragraph, shown at the top of the How it Works page with the photo and the name as a signature. It is display only: it is never sent to Claude, never indexed and not part of the corpus version, so editing it does not make the retrieval index stale. Contact details in it are removed. Without it the page opens with a generic paragraph.
 
 The `photo` is optional. It must be a `.jpg`, `.jpeg`, `.png`, or `.webp` file inside the corpus folder, and it is served at `/api/photo`. Without one the card shows the candidate's initials.
 
