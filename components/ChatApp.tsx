@@ -101,7 +101,7 @@ function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl
         </button>
         {/* One h1 whose text still reads "CV-AI · Ask about <name>"; the dot is replaced visually by a rule. */}
         <h1 className={styles.title}>
-          <span className={styles.wordmark}>CV-AI</span>{" "}
+          <span className={styles.wordmark} data-wordmark="">CV-AI</span>{" "}
           <span className="sr-only">·</span>{" "}
           <span className={styles.divider} aria-hidden="true" />
           <span className={styles.subtitle}>Ask about {candidateName}</span>

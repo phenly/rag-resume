@@ -14,6 +14,8 @@
   --color-error: #a63a1e;
   --color-error-soft: #fbeee9;
   --color-disabled: #c9c3b6;
+  /* Behind the phone menu; dimmed with opacity. */
+  --color-backdrop: var(--color-text);
 
   /* --font-newsreader and --font-inter are set on <html> by next/font in app/layout.tsx. */
   --font-serif: var(--font-newsreader), "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
@@ -107,6 +109,38 @@
   --menu-item-color: var(--color-text);
   --menu-item-hover-background: var(--color-accent-soft);
   --menu-item-gap: var(--space-1);
+}
+
+/* PixelBytes look: the pixelbytes.net dark palette and fonts on the same layout. Chosen by CVAI_SKIN
+   (site default) or the menu's Look toggle (lib/skin.ts). Every colour and font token is replaced here. */
+:root[data-skin="pixelbytes"] {
+  color-scheme: dark;
+  --color-page: #0a0e15;
+  --color-card: #111926;
+  --color-border: #223047;
+  --color-text: #e8eef6;
+  --color-muted: #8a99ad;
+  --color-accent: #00eed0;
+  --color-accent-hover: #5ff5e2;
+  --color-accent-soft: #0d2a30;
+  --color-on-accent: #0a0e15;
+  --color-warm: #4e9be6;
+  --color-warm-soft: #16212f;
+  --color-error: #ff8a7a;
+  --color-error-soft: #2a1618;
+  --color-disabled: #2c3d57;
+  --color-backdrop: #000000;
+  --font-serif: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --shadow-card: 0 0 0 1px var(--color-border), 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 36px rgb(0 0 0 / 0.35);
+}
+/* The pixelbytes.net brand gradient on the CV-AI wordmark. */
+:root[data-skin="pixelbytes"] [data-wordmark] {
+  background: linear-gradient(102deg, #2f7fd6 0%, #00eed0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

@@ -58,11 +58,11 @@ describe("ChatApp", () => {
     expect(button.textContent).toBe("");
   });
 
-  it("side menu: a separator after the two navigation links and another before Clear chat", () => {
+  it("side menu: separators after the navigation links, before Clear chat and before the Look toggle", () => {
     render(<ChatApp {...props} />);
     const menu = screen.getByRole("complementary", { name: "Menu" });
     const order = Array.from(menu.querySelectorAll("a, button, hr")).map((el) => el.tagName === "HR" ? "—" : el.textContent);
-    expect(order).toEqual(["About Jordan", "How CV-AI Works", "—", "Try asking (2)", "Try to break it (1)", "—", "Clear chat"]);
+    expect(order).toEqual(["About Jordan", "How CV-AI Works", "—", "Try asking (2)", "Try to break it (1)", "—", "Clear chat", "—", "CV-AI", "PixelBytes"]);
   });
 
   it("first screen: shows the name under the photo, then the blurb", () => {
@@ -146,13 +146,13 @@ describe("ChatApp", () => {
     expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("menu items, in order: About <first name>, How CV-AI Works, Try asking, Try to break it, Clear chat", () => {
+  it("menu items, in order: About <first name>, How CV-AI Works, Try asking, Try to break it, Clear chat, then the Look toggle", () => {
     render(<ChatApp {...props} />);
     const menu = screen.getByRole("complementary", { name: "Menu" });
     expect(within(menu).getByRole("link", { name: "About Jordan" })).toHaveAttribute("href", "/about");
     expect(within(menu).getByRole("link", { name: "How CV-AI Works" })).toHaveAttribute("href", "/how-it-works");
     const items = Array.from(menu.querySelectorAll("a, button")).map((el) => el.textContent);
-    expect(items).toEqual(["About Jordan", "How CV-AI Works", "Try asking (2)", "Try to break it (1)", "Clear chat"]);
+    expect(items).toEqual(["About Jordan", "How CV-AI Works", "Try asking (2)", "Try to break it (1)", "Clear chat", "CV-AI", "PixelBytes"]);
     expect(within(menu).queryByText("Engineering leader")).toBeNull();
   });
 
@@ -187,7 +187,7 @@ describe("ChatApp", () => {
     render(<ChatApp {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const close = screen.getByRole("button", { name: "Close menu" });
-    const last = screen.getByRole("button", { name: "Clear chat" });
+    const last = screen.getByRole("button", { name: "PixelBytes" });
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });
     expect(close).toHaveFocus();

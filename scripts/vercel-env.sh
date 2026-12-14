@@ -3,6 +3,7 @@
 # RAG_EFFORT from .env.local; creates HISTORY_SECRET and an invite token per name in .env.deploy (gitignored).
 # The answering approach comes from .env.deploy: CVAI_APPROACH=whole|rag (default whole) and, for rag,
 # CVAI_RETRIEVAL_STRATEGY=jev|wide. rag also pushes VOYAGE_API_KEY and RAG_GENERATOR_CONTEXT_TOKENS from .env.local.
+# CVAI_SKIN=cvai|pixelbytes in .env.deploy sets the default look (default cvai); visitors can still switch.
 # Usage: scripts/vercel-env.sh <hostname> [invitee ...]   e.g. scripts/vercel-env.sh rag-resume-x.vercel.app lee
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -37,6 +38,9 @@ deploy_value() { command grep "^$1=" .env.deploy | head -n 1 | cut -d= -f2- || t
 approach="$(deploy_value CVAI_APPROACH)"; approach="${approach:-whole}"
 [[ "$approach" == whole || "$approach" == rag ]] || { echo 'CVAI_APPROACH in .env.deploy must be whole or rag' >&2; exit 1; }
 put CVAI_APPROACH "$approach"
+skin="$(deploy_value CVAI_SKIN)"; skin="${skin:-cvai}"
+[[ "$skin" == cvai || "$skin" == pixelbytes ]] || { echo 'CVAI_SKIN in .env.deploy must be cvai or pixelbytes' >&2; exit 1; }
+put CVAI_SKIN "$skin"
 if [[ "$approach" == rag ]]; then
   strategy="$(deploy_value CVAI_RETRIEVAL_STRATEGY)"; strategy="${strategy:-jev}"
   [[ "$strategy" == jev || "$strategy" == wide ]] || { echo 'CVAI_RETRIEVAL_STRATEGY in .env.deploy must be jev or wide' >&2; exit 1; }

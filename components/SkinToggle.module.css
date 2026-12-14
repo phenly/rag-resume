@@ -1,0 +1,5 @@
+.toggle { display: flex; align-items: center; gap: var(--space-1); padding: var(--menu-item-padding); }
+.label { margin-right: auto; font-size: var(--menu-item-font-size); font-weight: var(--menu-item-font-weight); color: var(--color-muted); }
+.option { min-height: var(--tap-target-min); padding: var(--chip-padding-y) var(--chip-padding-x); font: inherit; font-size: var(--font-size-chip); color: var(--color-text); background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-chip); cursor: pointer; transition: background-color var(--motion-hover), border-color var(--motion-hover); }
+.option:hover { border-color: var(--color-accent); }
+.option[aria-pressed="true"] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }

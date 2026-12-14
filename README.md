@@ -27,6 +27,7 @@ Settings in `.env.local`:
 | `ANTHROPIC_API_KEY` | (none, required) | Your Anthropic API key |
 | `CVAI_APPROACH` | `whole` | `whole` sends the whole corpus; `rag` opts into retrieval |
 | `CVAI_RETRIEVAL_STRATEGY` | `jev` | Retrieval strategy when using `rag`: `jev` or `wide` |
+| `CVAI_SKIN` | `cvai` | Default look for every visitor: `cvai` (paper) or `pixelbytes` (pixelbytes.net, dark). Visitors can switch with the menu's Look toggle; their choice is kept in that browser |
 | `CORPUS_DIR` | `sample-corpus` | Folder holding the career archive |
 | `RAG_MODEL` | `claude-opus-5-5` | Model used to answer |
 | `RAG_EFFORT` | `medium` | `low`, `medium`, `high`, `xhigh`, or `max` |

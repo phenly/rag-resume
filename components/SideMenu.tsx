@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { BreakItQuestions, TryAskingQuestions } from "./ExampleQuestions";
+import { SkinToggle } from "./SkinToggle";
 import styles from "./SideMenu.module.css";
 import menuItem from "./MenuItem.module.css";
 
@@ -83,6 +84,8 @@ export function SideMenu({ open, pinned, onClose, onClear, clearDisabled, candid
             if (!pinned) onClose();
           }}
         >Clear chat</button>
+        <hr className={styles.rule} />
+        <SkinToggle />
       </aside>
     </>
   );

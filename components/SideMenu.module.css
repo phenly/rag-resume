@@ -9,7 +9,7 @@
 .backdrop { display: none; }
 @media (width <= 768px) {
   .menu { position: fixed; inset: 0 auto 0 0; z-index: 20; width: min(var(--layout-sidebar-width), calc(100% - var(--space-6))); margin: 0; padding: var(--space-4); background: var(--color-page); box-shadow: var(--shadow-card); overscroll-behavior: contain; animation: slideIn 0.2s ease-out; }
-  .backdrop { display: block; position: fixed; inset: 0; z-index: 10; padding: 0; border: 0; background: var(--color-text); opacity: 0.4; cursor: pointer; }
+  .backdrop { display: block; position: fixed; inset: 0; z-index: 10; padding: 0; border: 0; background: var(--color-backdrop); opacity: 0.4; cursor: pointer; }
 }
 @media (width <= 768px) { .menu[data-auto="true"] { display: none; } }
 @keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
