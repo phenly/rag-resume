@@ -16,10 +16,12 @@ type AskPanelProps = {
   starterQuestions: string[];
   onPick: (q: string) => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  /** Called with the first-screen photo's position just before the first question replaces it. */
+  onFirstAsk?: (photoRect: DOMRect) => void;
 };
 
 // The conversation lives in ChatProvider (mounted in the root layout) so it survives navigation.
-export function AskPanel({ candidateName, photoUrl, blurb, starterQuestions, onPick, inputRef }: AskPanelProps) {
+export function AskPanel({ candidateName, photoUrl, blurb, starterQuestions, onPick, inputRef, onFirstAsk }: AskPanelProps) {
   const { cards, announce, input, setInput: onInputChange, busy, submit: send } = useChat();
   const listRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
@@ -37,6 +39,12 @@ export function AskPanel({ candidateName, photoUrl, blurb, starterQuestions, onP
 
   function submit(raw: string) {
     if (!raw.trim() || busy) return;
+    if (cards.length === 0 && onFirstAsk) {
+      const photo = listRef.current?.querySelector<HTMLElement>("[data-hero-photo]");
+      // Animate only from a photo that has finished loading; otherwise the header shows it plainly.
+      const ready = photo && (!(photo instanceof HTMLImageElement) || (photo.complete && photo.naturalWidth > 0));
+      if (photo && ready) onFirstAsk(photo.getBoundingClientRect());
+    }
     stickToBottom.current = true;
     send(raw);
   }

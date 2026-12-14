@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { AskPanel } from "./AskPanel";
+import { HeaderAvatar } from "./HeaderAvatar";
 import { ChatProvider, useChat, useOptionalChat } from "./ChatProvider";
 import { SideMenu } from "./SideMenu";
 import styles from "./ChatApp.module.css";
@@ -49,8 +50,15 @@ function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl
   const auto = viewport === null;
   const pinned = viewport ?? true;
   const [menu, setMenu] = useState({ pinned, open: pinned });
-  const { setInput, busy, clear } = useChat();
+  const { setInput, busy, clear, cards } = useChat();
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Set by AskPanel just before the first question replaces the first screen.
+  const heroRect = useRef<DOMRect | null>(null);
+  function takeHeroRect() {
+    const rect = heroRect.current;
+    heroRect.current = null;
+    return rect;
+  }
 
   // Crossing the breakpoint restores that layout's default menu state.
   if (menu.pinned !== pinned) setMenu({ pinned, open: pinned });
@@ -98,6 +106,7 @@ function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl
           <span className={styles.divider} aria-hidden="true" />
           <span className={styles.subtitle}>Ask about {candidateName}</span>
         </h1>
+        {cards.length > 0 && <HeaderAvatar photoUrl={photoUrl} name={candidateName} takeFromRect={takeHeroRect} />}
       </header>
       <div className={`${styles.layout} ${auto ? styles.autoMenu : pinned && open ? styles.withMenu : ""}`}>
         <SideMenu
@@ -124,6 +133,7 @@ function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl
             starterQuestions={starterQuestions}
             onPick={fill}
             inputRef={inputRef}
+            onFirstAsk={(rect) => { heroRect.current = rect; }}
           />
         </section>
       </div>
