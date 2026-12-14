@@ -101,7 +101,7 @@ describe("diagram data", () => {
     // The count is the one the retrieval code uses, and the one the text states.
     expect(d.passages.count).toBe(WIDE_SELECTION_CONFIG.retrievedLimit);
     expect(d.layers.find((l) => l.kind === "passages")!.title).toContain(String(d.passages.count));
-    expect(JSON.stringify(wide.sections)).toContain(`The ${d.passages.count} closest remaining passages`);
+    expect(JSON.stringify(wide.sections)).toContain(`Up to ${d.passages.count} more passages`);
     expect(d.passages.bars).toBeGreaterThanOrEqual(5);
     expect(d.passages.restBars).toBeGreaterThanOrEqual(2);
     expect(d.passages.cut).toMatch(/not sent/i);
