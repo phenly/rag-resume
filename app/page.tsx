@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { headers } from "next/headers";
+import { INVITE_HEADER } from "@/lib/invite";
 import { loadProfileView } from "@/lib/profile-view";
 import { ChatApp } from "@/components/ChatApp";
 import styles from "./page.module.css";
@@ -11,6 +13,7 @@ async function Profile() {
     return <p className={styles.problem}>The profile could not be loaded. Check the server console for details.</p>;
   }
   const { profile, photoUrl } = view;
+  const preview = (await headers()).get(INVITE_HEADER) === "none";
   return (
     <>
       <title>{`Ask about ${profile.name}`}</title>
@@ -20,6 +23,9 @@ async function Profile() {
         candidateName={profile.name}
         photoUrl={photoUrl}
         blurb={profile.blurb}
+        tagline={profile.tagline}
+        proofPoints={profile.proofPoints}
+        preview={preview}
       />
     </>
   );

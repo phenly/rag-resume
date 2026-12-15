@@ -24,7 +24,7 @@ export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
   let response: NextResponse;
-  if (path === "/api/ask") {
+  if (path === "/" || path === "/api/ask") {
     // Always overwrite the header so a browser can't claim an invite it doesn't have.
     const headers = new Headers(request.headers);
     headers.set(INVITE_HEADER, invited ? "ok" : "none");

@@ -128,7 +128,7 @@ describe("proxy invite gate", () => {
     return proxy(new NextRequest(`https://example.vercel.app${path}`, { method: init.method ?? "GET", headers }));
   }
   const passes = (res: Response) => res.headers.get("x-middleware-next") === "1";
-  const askHeader = (res: Response) => res.headers.get("x-middleware-request-x-cvai-invite");
+  const inviteHeader = (res: Response) => res.headers.get("x-middleware-request-x-cvai-invite");
 
   it("serves pages, page data and the photo to visitors without an invite, marked noindex", async () => {
     for (const res of [
@@ -143,10 +143,16 @@ describe("proxy invite gate", () => {
   });
 
   it("tells /api/ask whether the visitor is invited, overwriting any claim from the browser", async () => {
-    expect(askHeader(await call("/api/ask", { method: "POST" }))).toBe("none");
-    expect(askHeader(await call("/api/ask", { method: "POST", claim: "ok" }))).toBe("none");
-    expect(askHeader(await call("/api/ask", { method: "POST", cookie: "invite=abc" }))).toBe("ok");
-    expect(askHeader(await call("/api/ask?invite=abc", { method: "POST" }))).toBe("ok");
+    expect(inviteHeader(await call("/api/ask", { method: "POST" }))).toBe("none");
+    expect(inviteHeader(await call("/api/ask", { method: "POST", claim: "ok" }))).toBe("none");
+    expect(inviteHeader(await call("/api/ask", { method: "POST", cookie: "invite=abc" }))).toBe("ok");
+    expect(inviteHeader(await call("/api/ask?invite=abc", { method: "POST" }))).toBe("ok");
+  });
+
+  it("forwards only the invite decision to the chat page, overwriting browser claims", async () => {
+    expect(inviteHeader(await call("/", { claim: "ok" }))).toBe("none");
+    expect(inviteHeader(await call("/", { claim: "none", cookie: "invite=abc" }))).toBe("ok");
+    expect(inviteHeader(await call("/?invite=abc", { accept: "text/x-component" }))).toBe("ok");
   });
 
   it("keeps other APIs behind a plain-text 404 without an invite", async () => {

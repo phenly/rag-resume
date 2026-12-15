@@ -87,35 +87,32 @@ describe("POST /api/ask", () => {
     ]);
   });
 
-  it("answers an uninvited visitor with how to get an invite, without the model or a signature", async () => {
+  it.each([false, true])("serves a noindex invite event without the model (LinkedIn link present: %s)", async (withLinkedIn) => {
+    const f = await corpusFixture();
+    const linkedinUrl = "https://www.linkedin.com/in/pat-example";
+    await f.put(f.dir, f.manifest.profile, JSON.stringify({
+      ...f.profile,
+      links: [
+        { label: "Unrelated", url: "https://example.test/linkedin.com/" },
+        ...(withLinkedIn ? [{ label: "LinkedIn", url: linkedinUrl }] : []),
+      ],
+    }));
+    vi.stubEnv("CORPUS_DIR", f.dir);
     const { POST } = await loadRoute();
     const req = new Request("http://localhost/api/ask", {
       method: "POST",
       headers: { "content-type": "application/json", "x-cvai-invite": "none" },
-      body: JSON.stringify({ question: "What has Pat built?" }),
+      body: JSON.stringify({ question: "What has Pat built?", linkedinUrl: "https://example.test/spoof" }),
     });
     const res = await POST(req);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("ndjson");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex");
     const events = createEventParser()(await res.text());
     expect(events).toEqual([
-      { type: "text", text: expect.stringContaining("needs an invite code") },
-      { type: "done", status: "complete" },
+      withLinkedIn ? { type: "invite", linkedinUrl } : { type: "invite" },
     ]);
     expect(streamSpy).not.toHaveBeenCalled();
-  });
-
-  it("names the LinkedIn profile link when there is one", async () => {
-    const { inviteNeededAnswer } = await import("@/lib/invite");
-    const links = [
-      { label: "Site", url: "https://example.com" },
-      { label: "LinkedIn", url: "https://www.linkedin.com/in/pat-example" },
-    ];
-    expect(inviteNeededAnswer({ profile: { links } })).toContain("message me on LinkedIn: https://www.linkedin.com/in/pat-example");
-    expect(inviteNeededAnswer({ profile: { links: [{ url: "https://evil.test/linkedin.com/" }] } })).toContain(
-      "Ask the person who shared this site",
-    );
-    expect(inviteNeededAnswer(null)).toContain("Ask the person who shared this site");
   });
 
   it("ends the body with an error event if the generator throws", async () => {
@@ -125,7 +122,7 @@ describe("POST /api/ask", () => {
     const text = await res.text();
     expect(text.endsWith("\n")).toBe(true);
     expect(createEventParser()(text)).toEqual([
-      { type: "error", message: "The answer was cut off. Try again." },
+      { type: "error", reason: "unavailable" },
     ]);
   });
 

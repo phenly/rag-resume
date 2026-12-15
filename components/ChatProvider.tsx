@@ -3,16 +3,17 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createEventParser } from "@/lib/events";
 import { MAX_HISTORY_CHARS, MAX_HISTORY_TURNS, type Turn } from "@/lib/history";
-import type { CardStatus } from "./AnswerCard";
+import type { AnswerState } from "./AnswerCard";
 
 const ANNOUNCEMENTS = {
   complete: "Answer finished.",
   incomplete: "Answer cut off at its length limit.",
   refused: "Answer declined.",
+  invite: "Invitation required.",
   error: "Answer failed.",
 } as const;
 
-export type Card = { id: number; question: string; text: string; status: CardStatus; error?: string; sig?: string };
+export type Card = { id: number; question: string; text: string; state: AnswerState; sig?: string; retryHistory?: Turn[] };
 
 export type Chat = {
   cards: Card[];
@@ -21,6 +22,7 @@ export type Chat = {
   busy: boolean;
   announce: string;
   submit(raw: string): void;
+  retry(id: number): void;
   clear(): void;
 };
 
@@ -47,7 +49,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [cards]);
 
   const chat = useMemo<Chat>(() => {
-    async function submit(raw: string) {
+    function submit(raw: string) {
       const question = raw.trim();
       if (!question || inFlight.current) return;
       // Only answers the server signed go back as history, oldest first.
@@ -61,7 +63,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const dropped = history.shift() as Turn;
         chars -= dropped.question.length + dropped.answer.length;
       }
-      const id = nextId.current++;
+      void attempt(nextId.current++, question, history, false);
+    }
+
+    function retry(id: number) {
+      const card = cardsRef.current.find((c) => c.id === id);
+      if (inFlight.current || !card?.retryHistory) return;
+      void attempt(id, card.question, card.retryHistory, true);
+    }
+
+    async function attempt(id: number, question: string, history: Turn[], replacing: boolean) {
       const gen = generation.current;
       const controller = new AbortController();
       inFlight.current = controller;
@@ -71,8 +82,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       };
       setAnnounce("");
       setBusy(true);
-      setInput("");
-      setCards((cs) => [...cs, { id, question, text: "", status: "streaming" }]);
+      const next: Card = { id, question, text: "", state: { status: "streaming" } };
+      if (replacing) update(() => next);
+      else {
+        setInput("");
+        setCards((cs) => [...cs, next]);
+      }
+
+      function fail(failure: Extract<AnswerState, { status: "error" }>["failure"], retryable: boolean) {
+        update((c) => ({ ...c, state: { status: "error", failure }, retryHistory: retryable ? history : undefined }));
+      }
 
       let terminal = false;
       let outcome: keyof typeof ANNOUNCEMENTS = "error";
@@ -84,12 +103,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           signal: controller.signal,
         });
         if (res.status !== 200) {
-          let message = "Something went wrong. Try again.";
+          let message = "Something went wrong.";
           try {
             const data = await res.json();
             if (typeof data?.error === "string") message = data.error;
           } catch {}
-          update((c) => ({ ...c, status: "error", error: message }));
+          fail({ reason: "http", message }, res.status >= 500 || res.status === 408 || res.status === 429);
           return;
         }
         if (!res.body) throw new Error("no body");
@@ -100,25 +119,26 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           const { done, value } = await reader.read();
           if (done) break;
           for (const ev of parse(decoder.decode(value, { stream: true }))) {
+            if (terminal) break;
             if (ev.type === "text") {
               update((c) => ({ ...c, text: c.text + ev.text }));
             } else if (ev.type === "done") {
               terminal = true;
               outcome = ev.status;
-              update((c) => ({ ...c, status: ev.status, sig: ev.sig }));
+              update((c) => ({ ...c, state: { status: ev.status }, sig: ev.status === "complete" ? ev.sig : undefined }));
+            } else if (ev.type === "invite") {
+              terminal = true;
+              outcome = "invite";
+              update((c) => ({ ...c, state: { status: "invite", linkedinUrl: ev.linkedinUrl } }));
             } else if (ev.type === "error") {
               terminal = true;
-              update((c) => ({ ...c, status: "error", error: ev.message }));
+              fail({ reason: ev.reason }, true);
             }
           }
         }
-        if (!terminal) {
-          update((c) => ({ ...c, status: "error", error: "The answer ended unexpectedly. Try again." }));
-        }
+        if (!terminal) fail({ reason: "connection" }, true);
       } catch {
-        update((c) =>
-          c.status === "streaming" ? { ...c, status: "error", error: "Could not reach the server. Try again." } : c,
-        );
+        if (!terminal) fail({ reason: "connection" }, true);
       } finally {
         if (inFlight.current === controller) inFlight.current = null;
         if (live()) {
@@ -144,7 +164,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setInput,
       busy: false,
       announce: "",
-      submit: (raw: string) => void submit(raw),
+      submit,
+      retry,
       clear,
     };
   }, []);

@@ -8,7 +8,10 @@ describe("events", () => {
       { type: "done", status: "complete" },
       { type: "done", status: "incomplete" },
       { type: "done", status: "refused" },
-      { type: "error", message: "nope" },
+      { type: "invite" },
+      { type: "invite", linkedinUrl: "https://www.linkedin.com/in/fictional-example" },
+      { type: "error", reason: "unavailable" },
+      { type: "error", reason: "connection" },
     ];
     for (const e of events) {
       const line = encodeEvent(e);
@@ -28,5 +31,10 @@ describe("events", () => {
     const a: AskEvent = { type: "text", text: "a" };
     const b: AskEvent = { type: "done", status: "complete" };
     expect(createEventParser()(encodeEvent(a) + encodeEvent(b))).toEqual([a, b]);
+  });
+
+  it("rejects a malformed invite or an unknown stream failure", () => {
+    expect(() => createEventParser()('{"type":"invite","linkedinUrl":42}\n')).toThrow("Invalid answer event");
+    expect(() => createEventParser()('{"type":"error","reason":"unknown"}\n')).toThrow("Invalid answer event");
   });
 });

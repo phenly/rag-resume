@@ -5,6 +5,7 @@ import { EmptyState } from "./EmptyState";
 import { StarterChips } from "./StarterChips";
 import { AnswerCard } from "./AnswerCard";
 import { useChat } from "./ChatProvider";
+import { firstName } from "@/lib/first-name";
 import styles from "./AskPanel.module.css";
 
 const NEAR_BOTTOM_PX = 80;
@@ -13,6 +14,9 @@ type AskPanelProps = {
   candidateName: string;
   photoUrl?: string;
   blurb: string;
+  tagline?: string;
+  proofPoints?: string[];
+  preview?: boolean;
   starterQuestions: string[];
   onPick: (q: string) => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -21,8 +25,8 @@ type AskPanelProps = {
 };
 
 // The conversation lives in ChatProvider (mounted in the root layout) so it survives navigation.
-export function AskPanel({ candidateName, photoUrl, blurb, starterQuestions, onPick, inputRef, onFirstAsk }: AskPanelProps) {
-  const { cards, announce, input, setInput: onInputChange, busy, submit: send } = useChat();
+export function AskPanel({ candidateName, photoUrl, blurb, tagline, proofPoints, preview, starterQuestions, onPick, inputRef, onFirstAsk }: AskPanelProps) {
+  const { cards, announce, input, setInput: onInputChange, busy, submit: send, retry } = useChat();
   const listRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
 
@@ -60,14 +64,20 @@ export function AskPanel({ candidateName, photoUrl, blurb, starterQuestions, onP
         onScroll={onListScroll}
       >
         {cards.length === 0 && (
-          <EmptyState photoUrl={photoUrl} name={candidateName} blurb={blurb} />
+          <EmptyState photoUrl={photoUrl} name={candidateName} blurb={blurb} tagline={tagline} proofPoints={proofPoints} />
         )}
         {cards.map((c) => (
           <Fragment key={c.id}>
             <div className={styles.userBubble} data-message="user">
               <p className={styles.userText}><span className="sr-only">You asked: </span>{c.question}</p>
             </div>
-            <AnswerCard text={c.text} status={c.status} error={c.error} />
+            <AnswerCard
+              text={c.text}
+              state={c.state}
+              firstName={firstName(candidateName)}
+              onRetry={c.retryHistory ? () => retry(c.id) : undefined}
+              retryDisabled={busy}
+            />
           </Fragment>
         ))}
       </div>
@@ -84,6 +94,7 @@ export function AskPanel({ candidateName, photoUrl, blurb, starterQuestions, onP
       >
         {/* Screen-reader only: the placeholder already says what to ask; the box keeps its accessible name. */}
         <label htmlFor="question" className="sr-only">Ask about {candidateName}</label>
+        {preview && <p className={styles.preview}>You’re viewing a preview. Asking questions needs an invitation link from {firstName(candidateName)}.</p>}
         <div className={styles.composer} data-composer="">
           <textarea
             id="question"

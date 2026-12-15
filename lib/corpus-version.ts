@@ -5,13 +5,15 @@ const sha256 = (value: string | Buffer): string =>
   createHash("sha256").update(value).digest("hex");
 
 /**
- * The photo is hashed by its bytes, not its path. The builder's note is display only: leaving it out means
- * editing it never makes the retrieval index stale or changes what an eval run is compared against.
+ * The photo is hashed by its bytes. Display-only fields are excluded so editing them never
+ * makes the retrieval index stale or changes what an eval run is compared against.
  */
-function profileWithoutPhoto(profile: Profile): Omit<Profile, "photo" | "builderNote"> {
+function versionedProfile(profile: Profile): Omit<Profile, "photo" | "builderNote" | "tagline" | "proofPoints"> {
   const content = { ...profile };
   delete content.photo;
   delete content.builderNote;
+  delete content.tagline;
+  delete content.proofPoints;
   return content;
 }
 
@@ -21,7 +23,7 @@ export function corpusVersion(
   photoBytes: Buffer | null,
 ): string {
   return sha256(JSON.stringify([
-    profileWithoutPhoto(c.profile),
+    versionedProfile(c.profile),
     photoBytes === null ? null : sha256(photoBytes),
     c.answerStyle,
     c.positioningNotes,
@@ -39,7 +41,7 @@ export function corpusSnapshot(c: Corpus): {
   return {
     version: c.version,
     files: {
-      profile: sha256(JSON.stringify(profileWithoutPhoto(c.profile))),
+      profile: sha256(JSON.stringify(versionedProfile(c.profile))),
       answerStyle: sha256(c.answerStyle),
       positioningNotes: sha256(c.positioningNotes),
       globalRules: sha256(c.globalRules ?? ""),

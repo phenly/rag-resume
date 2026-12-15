@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { builderNoteLabel, type HowItWorksCopy } from "@/lib/how-it-works-copy";
+import { builderNoteLabel, LIMITS_SECTION, NEXT_SECTION, ON_THIS_PAGE, PRIVACY_SECTION, type HowItWorksCopy } from "@/lib/how-it-works-copy";
 import { Figure } from "./diagrams/Figure";
 import { ArchiveDiagram } from "./diagrams/ArchiveDiagram";
 import { DataFlowDiagram } from "./diagrams/DataFlowDiagram";
@@ -39,9 +39,27 @@ export function HowItWorksOpening({ name, builderNote, photoUrl, intro }: {
   );
 }
 
-function Heading({ number, children }: { number: number; children: ReactNode }) {
+export function HowItWorksSummary({ items }: { items: string[] }) {
+  return <ul className={styles.list}>{items.map((item) => <li key={item}>{item}</li>)}</ul>;
+}
+
+/** Jump links to every numbered section; sits right under the summary. */
+export function HowItWorksContents({ sections }: Pick<HowItWorksCopy, "sections">) {
   return (
-    <h2 className={styles.heading}>
+    <nav className={styles.contents} aria-label={ON_THIS_PAGE}>
+      <p className={styles.contentsTitle}>{ON_THIS_PAGE}</p>
+      <ul className={styles.list}>
+        {[...sections, PRIVACY_SECTION, LIMITS_SECTION, NEXT_SECTION].map(({ id, title }) => (
+          <li key={id}><a href={`#${id}`}>{title}</a></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function Heading({ number, id, children }: { number: number; id: string; children: ReactNode }) {
+  return (
+    <h2 className={styles.heading} id={id}>
       <span className={styles.eyebrow} aria-hidden="true">{String(number).padStart(2, "0")}</span>
       {children}
     </h2>
@@ -65,8 +83,8 @@ export function HowItWorksArticle({ copy, opening }: { copy: HowItWorksCopy; ope
       </Figure>
 
       {sections.map((section) => (
-        <section key={section.title}>
-          <Heading number={++number}>{section.title}</Heading>
+        <section key={section.id}>
+          <Heading number={++number} id={section.id}>{section.title}</Heading>
           {section.paragraphs?.map((p) => <p key={p}>{p}</p>)}
           {section.diagram && (
             <Figure caption={copy.diagramCaption} alt={copy.diagramLabel} legend={copy.legend}>
@@ -107,7 +125,7 @@ export function HowItWorksArticle({ copy, opening }: { copy: HowItWorksCopy; ope
       ))}
 
       <section>
-        <Heading number={++number}>Your questions and privacy</Heading>
+        <Heading number={++number} id={PRIVACY_SECTION.id}>{PRIVACY_SECTION.title}</Heading>
         {privacy.map((p) => <p key={p}>{p}</p>)}
         <Figure caption={copy.dataFlowDiagram.caption} alt={copy.dataFlowDiagram.alt} legend={copy.dataFlowDiagram.legend}>
           <DataFlowDiagram copy={copy.dataFlowDiagram} />
@@ -115,12 +133,12 @@ export function HowItWorksArticle({ copy, opening }: { copy: HowItWorksCopy; ope
       </section>
 
       <section>
-        <Heading number={++number}>What to keep in mind</Heading>
+        <Heading number={++number} id={LIMITS_SECTION.id}>{LIMITS_SECTION.title}</Heading>
         <p>{limits}</p>
       </section>
 
       <section>
-        <Heading number={++number}>What&rsquo;s next</Heading>
+        <Heading number={++number} id={NEXT_SECTION.id}>{NEXT_SECTION.title}</Heading>
         <ul className={styles.list}>
           {next.map((n) => (
             <li key={n.title}><strong>{n.title}.</strong> {n.text}</li>

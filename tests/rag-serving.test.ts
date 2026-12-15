@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { corpusFixture } from './fixtures/corpus';
 import { loadCorpus } from '../lib/corpus';
 import { signTurn } from '../lib/history';
+import { createEventParser } from '../lib/events';
 const mocks = vi.hoisted(() => ({ resolve: vi.fn(), guard: vi.fn(), generate: vi.fn(), prepare: vi.fn(), whole: vi.fn(), guardFactory: vi.fn() }));
 vi.mock('../lib/retrieval/production', async importOriginal => ({
   ...await importOriginal<typeof import('../lib/retrieval/production')>(),
-  UNAVAILABLE_ANSWER: 'Temporarily unavailable.',
   prepareProductionRagPipeline: mocks.prepare, createWholeFallbackGuard: mocks.guardFactory,
 }));
 vi.mock('../lib/claude', async original => ({ ...await original<object>(), readAskConfig: () => ({ apiKey: 'fictional', model: 'fictional-model', effort: 'low', maxTokens: 1000 }), streamAnswer: mocks.generate }));
@@ -36,7 +36,9 @@ it('signs a deterministic response without starting a generator', async () => {
 });
 it('fails closed when full-context counting rejects fallback', async () => {
   mocks.guard.mockResolvedValue({ eligible: false }); const { POST } = await import('../app/api/ask/route');
-  expect(await (await POST(request({ question: 'widgets?' }))).text()).toContain('Temporarily unavailable.'); expect(mocks.generate).not.toHaveBeenCalled();
+  const text = await (await POST(request({ question: 'widgets?' }))).text();
+  expect(createEventParser()(text)).toEqual([{ type: 'error', reason: 'unavailable' }]);
+  expect(mocks.generate).not.toHaveBeenCalled();
 });
 it('counts the selected prompt and supplies only selected evidence', async () => {
   const unit = { id: 'EX-1', title: 'Widget result', document: 'FictionalCo', promptText: 'Built a fictional widget.' };
@@ -68,7 +70,7 @@ it('rejects visitor approach overrides before preparing providers', async () => 
 it('unavailable never constructs the whole prompt or starts generation', async () => {
   mocks.resolve.mockResolvedValue({ kind: 'unavailable', reason: 'index-missing', trace: {} });
   const { POST } = await import('../app/api/ask/route'); const text = await (await POST(request({ question: 'lantern?' }))).text();
-  expect(text).toContain('Temporarily unavailable.'); expect(text).toContain('"status":"incomplete"'); expect(text).not.toContain('"sig":');
+  expect(createEventParser()(text)).toEqual([{ type: 'error', reason: 'unavailable' }]);
   expect(mocks.whole).not.toHaveBeenCalled(); expect(mocks.guardFactory).not.toHaveBeenCalled(); expect(mocks.generate).not.toHaveBeenCalled();
 });
 
@@ -100,7 +102,7 @@ describe('wide strategy', () => {
     }
     const { POST } = await import('../app/api/ask/route');
     const text = await (await POST(request({ question: 'lantern?' }))).text();
-    expect(text.trim().split('\n').map(line => JSON.parse(line))).toEqual([{ type: 'text', text: 'Temporarily unavailable.' }, { type: 'done', status: 'incomplete' }]);
+    expect(createEventParser()(text)).toEqual([{ type: 'error', reason: 'unavailable' }]);
     expect(mocks.generate).not.toHaveBeenCalled(); expect(mocks.guardFactory).not.toHaveBeenCalled(); expect(mocks.whole).not.toHaveBeenCalled();
   });
   it('reuses wide preparation when the TypeSafe key changes', async () => {

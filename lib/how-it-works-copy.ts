@@ -1,4 +1,5 @@
 import type { RetrievalStrategy } from './retrieval/load';
+import { firstName } from './first-name';
 
 /** Which answering mode the How it Works page describes: the configured one, so the page cannot drift from the deployment. */
 export type HowItWorksMode = 'whole' | 'wide' | 'jev';
@@ -14,6 +15,7 @@ export type HowItWorksBox = { title: string; note: string; tone?: DiagramTone };
 
 /** One titled block of the page. `diagram` places the flow diagram under the title; `steps` render as a numbered list. */
 export type HowItWorksSection = {
+  id: string;
   title: string;
   diagram?: boolean;
   /** A further diagram, drawn after the section's paragraphs. */
@@ -120,6 +122,7 @@ export type TestsDiagram = DiagramText & {
 };
 
 export type HowItWorksCopy = {
+  summary: (name?: string) => string[];
   /** One line under the page title. */
   standfirst: string;
   /** The generic opening, shown when the profile has no builder's note. */
@@ -160,8 +163,13 @@ export type HowItWorksCopy = {
 
 /** The label above the builder's note: the author's first name only. */
 export function builderNoteLabel(name: string): string {
-  return `A note from ${name.trim().split(/\s+/)[0]}`;
+  return `A note from ${firstName(name)}`;
 }
+
+export const ON_THIS_PAGE = 'On this page';
+export const PRIVACY_SECTION = { id: 'privacy', title: 'Your questions and privacy' };
+export const LIMITS_SECTION = { id: 'limits', title: 'What to keep in mind' };
+export const NEXT_SECTION = { id: 'whats-next', title: 'What’s next' };
 
 export function howItWorksMode(approach: 'whole' | 'rag', strategy: RetrievalStrategy): HowItWorksMode {
   return approach === 'whole' ? 'whole' : strategy;
@@ -315,7 +323,8 @@ const SHARE_WARNING =
 
 // What each service receives, in the privacy paragraphs' own words: the paragraphs and the arrow labels of the
 // who-sees-what diagram are built from the same strings.
-const ANTHROPIC = 'Anthropic (Claude)';
+const ANTHROPIC = 'Anthropic';
+const ANTHROPIC_CLAUDE = `${ANTHROPIC} (Claude)`;
 const VOYAGE = 'Voyage AI';
 const TYPESAFE = 'TypeSafe';
 const QUESTION_AND_HISTORY = 'your question, the accepted history of this conversation';
@@ -324,6 +333,14 @@ const VOYAGE_INDEX = 'and processes the career archive when the search index is 
 const TO_SERVER = 'Your question and the earlier turns of this conversation';
 
 type Service = { name: string; receives: string };
+
+function summaryFor(providers: string): HowItWorksCopy['summary'] {
+  return (name) => [
+    `Answers come only from ${(name && firstName(name)) || 'the candidate'}’s own career notes, not the web.`,
+    'It’s built to say when the notes don’t cover a question, but answers can still contain mistakes.',
+    `Your questions are sent to ${providers} to produce answers, so don’t share anything confidential.`,
+  ];
+}
 
 function dataFlow(serverNote: string, services: Service[]): DataFlowDiagram {
   const names = services.map((s) => s.name);
@@ -353,9 +370,10 @@ const RULES_STEP =
 
 export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
   if (mode === 'whole') {
-    const anthropic = { name: ANTHROPIC, receives: `${QUESTION_AND_HISTORY} and the career archive` };
+    const anthropic = { name: ANTHROPIC_CLAUDE, receives: `${QUESTION_AND_HISTORY} and the career archive` };
     return {
       ...SHARED,
+      summary: summaryFor(ANTHROPIC),
       dataFlowDiagram: dataFlow('Attaches the whole career archive and the answer rules', [anthropic]),
       boxes: [
         { title: '1. Your question', note: 'Typed in the browser' },
@@ -367,7 +385,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
         'Flow diagram: your question goes to the server, which sends it with the whole career archive and answer rules to Claude, and the answer streams back.',
       diagramCaption: 'Every question takes the same path: the whole career archive goes to Claude with the answer rules.',
       legend: [LEGEND_QUESTION, LEGEND_SERVICE],
-      sections: [{ title: 'From question to answer', diagram: true, steps: [
+      sections: [{ id: 'from-question-to-answer', title: 'From question to answer', diagram: true, steps: [
         FIRST_STEP,
         'The server attaches the entire career archive, a short public profile and a set of answer rules. Nothing is searched or filtered: every question is answered against the same full archive.',
         `Claude reads all of it and writes an answer. ${RULES_STEP}`,
@@ -389,9 +407,10 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
   }
   if (mode === 'wide') {
     const voyage = { name: VOYAGE, receives: VOYAGE_RECEIVES };
-    const anthropic = { name: ANTHROPIC, receives: `${QUESTION_AND_HISTORY} and the selected career evidence` };
+    const anthropic = { name: ANTHROPIC_CLAUDE, receives: `${QUESTION_AND_HISTORY} and the selected career evidence` };
     return {
       ...SHARED,
+      summary: summaryFor(`${ANTHROPIC} and ${VOYAGE}`),
       dataFlowDiagram: dataFlow('Scores every passage in memory and assembles the evidence', [voyage, anthropic]),
       requestDiagram: REQUEST_DIAGRAM,
       testsDiagram: TESTS_DIAGRAM,
@@ -418,6 +437,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
         'Two-row diagram. When the notes change: career notes are cleaned into passages, each passage is turned into an embedding, and the result is saved as an index. On every question: the question is embedded and every passage in the saved index is ranked by similarity. A career timeline, role summaries and up to 40 matching passages go to Claude with answer rules, and the answer streams back.',
       sections: [
         {
+          id: 'two-jobs',
           title: 'Two jobs, run at different times',
           diagram: true,
           paragraphs: [
@@ -425,6 +445,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
           ],
         },
         {
+          id: 'building-the-index',
           title: 'Before any question: building the index',
           figure: 'privacyLayer',
           paragraphs: [
@@ -439,6 +460,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
           ],
         },
         {
+          id: 'embeddings',
           title: 'What an embedding is',
           figure: 'meaningSpace',
           paragraphs: [
@@ -447,6 +469,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
           ],
         },
         {
+          id: 'when-you-ask',
           title: 'When you ask a question',
           figure: 'request',
           steps: [
@@ -459,6 +482,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
           ],
         },
         {
+          id: 'what-it-leaves-out',
           title: 'What it deliberately leaves out',
           bullets: [
             'No fallback to the whole archive. If search fails, you get a short “can’t answer right now” message instead of a guess or a silent switch to a different method.',
@@ -466,6 +490,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
           ],
         },
         {
+          id: 'testing',
           title: 'How it is tested',
           figure: 'tests',
           paragraphs: [
@@ -482,9 +507,10 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
   }
   const voyage = { name: VOYAGE, receives: VOYAGE_RECEIVES };
   const typesafe = { name: TYPESAFE, receives: 'the question, the same recent context, candidate passages and answer rules' };
-  const anthropic = { name: ANTHROPIC, receives: `${QUESTION_AND_HISTORY} and the career evidence used to answer` };
+  const anthropic = { name: ANTHROPIC_CLAUDE, receives: `${QUESTION_AND_HISTORY} and the career evidence used to answer` };
   return {
     ...SHARED,
+    summary: summaryFor(`${ANTHROPIC}, ${VOYAGE} and ${TYPESAFE}`),
     dataFlowDiagram: dataFlow('Chooses career evidence and adds answer rules', [voyage, typesafe, anthropic]),
     diagramCaption: 'The server chooses the career evidence; Claude writes the answer from it.',
     legend: [LEGEND_QUESTION, LEGEND_SERVICE],
@@ -496,7 +522,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
     ],
     diagramLabel:
       'Flow diagram: your question goes to the server, which selects career evidence and sends it with answer rules to Claude, and the answer streams back.',
-    sections: [{ title: 'From question to answer', diagram: true, steps: [
+    sections: [{ id: 'from-question-to-answer', title: 'From question to answer', diagram: true, steps: [
       FIRST_STEP,
       'The server searches the career archive for relevant passages and checks whether they are enough to answer. If they are not, it can send the whole archive when it fits. A short public profile and a set of answer rules go with either.',
       `Claude reads the supplied evidence and writes an answer. Some private or out-of-scope questions receive a short prepared response. ${RULES_STEP}`,

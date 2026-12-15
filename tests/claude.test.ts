@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import type Anthropic from "@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
 import { ConfigError, lastStats, readAskConfig, streamAnswer, type AskConfig } from "@/lib/claude";
 import type { AskEvent } from "@/lib/events";
 
 const config: AskConfig = { apiKey: "k", model: "claude-opus-5-5", effort: "medium", maxTokens: 1500 };
 const system = [{ type: "text", text: "sys" }] as Anthropic.Beta.BetaTextBlockParam[];
 
-function fakeClient(opts: { deltas?: string[]; stopReason?: string; throwAfter?: boolean; throwSync?: boolean }) {
+function fakeClient(opts: { deltas?: string[]; stopReason?: string; throwAfter?: boolean; throwSync?: Error }) {
   const captured: { params?: Record<string, unknown>; aborts: number; started: number } = { aborts: 0, started: 0 };
   const client = {
     beta: {
@@ -14,7 +14,7 @@ function fakeClient(opts: { deltas?: string[]; stopReason?: string; throwAfter?:
         stream: (params: Record<string, unknown>) => {
           captured.params = params;
           captured.started++;
-          if (opts.throwSync) throw new Error("sync boom");
+          if (opts.throwSync) throw opts.throwSync;
           return {
             async *[Symbol.asyncIterator]() {
               for (const t of opts.deltas ?? []) {
@@ -111,7 +111,7 @@ describe("streamAnswer", () => {
     expect(out).toEqual([
       { type: "text", text: "a" },
       { type: "text", text: "b" },
-      { type: "error", message: "The answer was cut off. Try again." },
+      { type: "error", reason: "connection" },
     ]);
     expect(JSON.stringify(out)).not.toContain("secret");
     expect(spy).toHaveBeenCalledWith("[ask] stream failed");
@@ -120,10 +120,10 @@ describe("streamAnswer", () => {
 });
 
 describe("streamAnswer robustness", () => {
-  it("maps pause_turn to incomplete", async () => {
+  it("treats an unexpected pause_turn as an interrupted stream", async () => {
     const { client } = fakeClient({ deltas: ["x"], stopReason: "pause_turn" });
     const out = await collect(streamAnswer("Q", system, config, client));
-    expect(out.at(-1)).toEqual({ type: "done", status: "incomplete" });
+    expect(out.at(-1)).toEqual({ type: "error", reason: "connection" });
   });
 
   it("maps stop_sequence to complete", async () => {
@@ -133,12 +133,13 @@ describe("streamAnswer robustness", () => {
     ]);
   });
 
-  it("emits exactly one error when stream() throws synchronously", async () => {
+  it.each([
+    [new Anthropic.APIConnectionError({ message: "private detail" }), "connection"],
+    [new Anthropic.InternalServerError(503, undefined, "private detail", new Headers()), "unavailable"],
+  ])("emits one safe terminal event for %s", async (error, reason) => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { client } = fakeClient({ throwSync: true });
-    expect(await collect(streamAnswer("Q", system, config, client))).toEqual([
-      { type: "error", message: "The answer was cut off. Try again." },
-    ]);
+    const { client } = fakeClient({ throwSync: error });
+    expect(await collect(streamAnswer("Q", system, config, client))).toEqual([{ type: "error", reason }]);
     spy.mockRestore();
   });
 

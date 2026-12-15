@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const INVITE_COOKIE = "invite";
-/** Request header the proxy sets on /api/ask: "ok" with a valid invite (or no gate), "none" without. */
+/** Request header the proxy sets on chat and /api/ask: "ok" with a valid invite (or no gate), "none" without. */
 export const INVITE_HEADER = "x-cvai-invite";
 
 export type InviteResult = { kind: "pass" } | { kind: "deny" } | { kind: "set-cookie"; token: string };
@@ -64,10 +64,7 @@ export function checkInvite(
   return input.cookieToken !== null && valid(input.cookieToken) ? { kind: "pass" } : { kind: "deny" };
 }
 
-/** What a visitor without an invite gets instead of an answer. Never reaches the model. */
-export function inviteNeededAnswer(corpus: { profile: { links: { url: string }[] } } | null): string {
-  const linkedin = corpus?.profile.links.find((l) => /^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(l.url))?.url;
-  return linkedin
-    ? `Thanks for trying this! Asking questions needs an invite code. To get one, message me on LinkedIn: ${linkedin}`
-    : "Thanks for trying this! Asking questions needs an invite code. Ask the person who shared this site with you for one.";
+/** Only a LinkedIn link from the profile can become an invitation CTA. */
+export function inviteLinkedInUrl(links: readonly { url: string }[]): string | undefined {
+  return links.find((l) => /^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(l.url))?.url;
 }

@@ -18,6 +18,10 @@
 .list { padding-left: var(--space-5); }
 .list li { margin-bottom: var(--space-2); }
 .list li::marker { color: var(--color-muted); }
+.contents { margin-top: var(--space-5); }
+.contentsTitle { margin: 0; font-weight: 600; }
+.contents .list { margin-top: var(--space-2); }
+.contents a { color: var(--color-accent); }
 
 @media (max-width: 768px) {
   .card { padding: var(--space-5) var(--space-4); }

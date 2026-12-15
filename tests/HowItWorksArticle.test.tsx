@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { HowItWorksArticle, HowItWorksOpening } from "@/components/HowItWorksArticle";
+import { HowItWorksArticle, HowItWorksContents, HowItWorksOpening, HowItWorksSummary } from "@/components/HowItWorksArticle";
 import { howItWorksCopy } from "@/lib/how-it-works-copy";
 
 const note = ["I built this to tell the longer story.", "Ask it anything about my work."];
@@ -35,7 +35,13 @@ describe("HowItWorksOpening", () => {
 describe("HowItWorksArticle", () => {
   const show = (mode: "whole" | "wide" | "jev") => {
     const copy = howItWorksCopy(mode);
-    return { copy, ...render(<HowItWorksArticle copy={copy} opening={<p>Opening slot.</p>} />) };
+    return { copy, ...render(<HowItWorksArticle copy={copy} opening={
+      <>
+        <HowItWorksSummary items={copy.summary("  Jordan Example")} />
+        <HowItWorksContents sections={copy.sections} />
+        <HowItWorksOpening name="Jordan Example" builderNote={["Opening slot."]} intro={copy.intro} />
+      </>
+    } />) };
   };
 
   it("has the title, standfirst and opening before the first section", () => {
@@ -44,7 +50,8 @@ describe("HowItWorksArticle", () => {
     const text = container.textContent ?? "";
     expect(text.indexOf(copy.standfirst)).toBeGreaterThan(-1);
     expect(text.indexOf(copy.standfirst)).toBeLessThan(text.indexOf("Opening slot."));
-    expect(text.indexOf("Opening slot.")).toBeLessThan(text.indexOf(copy.sections[0].title));
+    const firstSection = screen.getAllByRole("heading", { level: 2 })[0];
+    expect(screen.getByText("Opening slot.").compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it.each(["whole", "wide", "jev"] as const)("numbers every section of %s in order, keeping heading names clean", (mode) => {
@@ -54,6 +61,31 @@ describe("HowItWorksArticle", () => {
     const eyebrows = [...container.querySelectorAll("h2 > [aria-hidden='true']")].map((e) => e.textContent);
     expect(eyebrows).toEqual(titles.map((_, i) => String(i + 1).padStart(2, "0")));
     for (const t of titles) expect(screen.getByRole("heading", { level: 2, name: t })).toBeInTheDocument();
+    const sections = screen.getAllByRole("heading", { level: 2 });
+    const links = within(screen.getByRole("navigation", { name: "On this page" })).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(titles);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(sections.map((heading) => `#${heading.id}`));
+    expect(new Set(sections.map((heading) => heading.id)).size).toBe(sections.length);
+    expect(links.find((link) => link.textContent === "Your questions and privacy")).toHaveAttribute("href", "#privacy");
+  });
+
+  it.each([
+    ["whole", "Anthropic"],
+    ["wide", "Anthropic and Voyage AI"],
+    ["jev", "Anthropic, Voyage AI and TypeSafe"],
+  ] as const)("shows the %s summary before the builder's note", (mode, providers) => {
+    show(mode);
+    const answers = screen.getByText("Answers come only from Jordan’s own career notes, not the web.");
+    const list = answers.closest("ul")!;
+    expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Answers come only from Jordan’s own career notes, not the web.",
+      "It’s built to say when the notes don’t cover a question, but answers can still contain mistakes.",
+      `Your questions are sent to ${providers} to produce answers, so don’t share anything confidential.`,
+    ]);
+    // Summary, then the jump links, then the builder's note.
+    const contents = screen.getByRole("navigation", { name: "On this page" });
+    expect(list.nextElementSibling).toBe(contents);
+    expect(contents.nextElementSibling).toBe(screen.getByRole("note"));
   });
 
   it.each(["whole", "wide", "jev"] as const)("draws the %s flow as a figure with a caption, a text alternative and a legend", (mode) => {

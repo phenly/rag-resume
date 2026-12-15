@@ -10,6 +10,9 @@ export type Profile = {
   about: string;
   links: { label: string; url: string }[];
   blurb: string; // "what is this" text under the links
+  /** Display-only copy shown on the chat's first screen. */
+  tagline?: string;
+  proofPoints?: string[];
   photo?: string; // path relative to the corpus dir
   starterQuestions: string[];
   breakItQuestions: string[];
@@ -127,6 +130,10 @@ function validateProfile(p: unknown): Profile {
     throw new CorpusError("profile.json: links must be an array of {label, url}");
   if (p.photo !== undefined && !isNonEmpty(p.photo))
     throw new CorpusError("profile.json: photo must be a non-empty string");
+  if (p.tagline !== undefined && !isNonEmpty(p.tagline))
+    throw new CorpusError("profile.json: tagline must be a non-empty string");
+  if (p.proofPoints !== undefined && !(Array.isArray(p.proofPoints) && p.proofPoints.length <= 3 && p.proofPoints.every(isNonEmpty)))
+    throw new CorpusError("profile.json: proofPoints must be an array of up to 3 non-empty strings");
   if (p.builderNote !== undefined && !(Array.isArray(p.builderNote) && p.builderNote.every(isNonEmpty)))
     throw new CorpusError("profile.json: builderNote must be an array of non-empty strings");
   // Return only the known fields so stray keys in profile.json never reach the client.
@@ -139,6 +146,8 @@ function validateProfile(p: unknown): Profile {
     starterQuestions: p.starterQuestions as string[],
     breakItQuestions: p.breakItQuestions as string[],
     ...(p.photo !== undefined ? { photo: p.photo as string } : {}),
+    ...(p.tagline !== undefined ? { tagline: redactContacts(p.tagline as string) } : {}),
+    ...(p.proofPoints !== undefined ? { proofPoints: (p.proofPoints as string[]).map(redactContacts) } : {}),
     ...(p.builderNote !== undefined ? { builderNote: (p.builderNote as string[]).map(redactContacts) } : {}),
   };
 }

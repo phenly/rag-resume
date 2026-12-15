@@ -125,16 +125,21 @@ describe("ChatApp + AskPanel", () => {
     chipAsk("Break one?");
     expect(await screen.findByText("That question is too long.")).toBeInTheDocument();
     expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask again" })).toBeNull();
   });
 
-  it("error after chunks shows partial text plus error, spinner gone", async () => {
+  it.each([
+    ["unavailable", "The answer service is unavailable right now."],
+    ["connection", "The connection dropped."],
+  ])("keeps partial text and offers retry for %s", async (reason, message) => {
     fetchMock.mockResolvedValue(
-      ndjson([line({ type: "text", text: "Partial answer" }), line({ type: "error", message: "Cut off." })]),
+      ndjson([line({ type: "text", text: "Partial answer" }), line({ type: "error", reason })]),
     );
     render(<ChatApp {...props} />);
     chipAsk("Break one?");
-    expect(await screen.findByText("Cut off.")).toBeInTheDocument();
+    expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.getByText("Partial answer")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ask again" })).toBeEnabled();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -152,9 +157,18 @@ describe("ChatApp + AskPanel", () => {
     fetchMock.mockResolvedValue(ndjson([line({ type: "text", text: "Dangling" })]));
     render(<ChatApp {...props} />);
     chipAsk("Break one?");
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("The connection dropped.");
     expect(screen.getByText("Dangling")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ask again" })).toBeEnabled();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("offers retry when the server cannot be reached", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Fetch failed"));
+    render(<ChatApp {...props} />);
+    chipAsk("Break one?");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The connection dropped.");
+    expect(screen.getByRole("button", { name: "Ask again" })).toBeEnabled();
   });
 
   it("Enter submits and Shift+Enter does not", async () => {
@@ -174,6 +188,7 @@ describe("ChatApp + AskPanel", () => {
     render(<ChatApp {...props} />);
     chipAsk("Break one?");
     await screen.findByText("Nope.");
+    expect(screen.getByRole("button", { name: "Ask again" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Break two?" })).toBeEnabled();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "again" } });
     expect(screen.getByRole("button", { name: "Ask" })).toBeEnabled();
@@ -201,6 +216,59 @@ describe("ChatApp + AskPanel", () => {
     await waitFor(() => expect(screen.getByRole("button", { name }) ).toBeEnabled());
     chipAsk(name);
   };
+
+  it("retries in place with the original signed history, even after another question succeeds", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    fetchMock
+      .mockResolvedValueOnce(ndjson([line({ type: "text", text: "First answer" }), line({ type: "done", status: "complete", sig: "sig1" })]))
+      .mockResolvedValueOnce(ndjson([line({ type: "text", text: "Failed answer" }), line({ type: "error", reason: "connection" })]))
+      .mockResolvedValueOnce(ndjson([line({ type: "text", text: "Later answer" }), line({ type: "done", status: "complete", sig: "sig2" })], gate))
+      .mockResolvedValueOnce(ndjson([line({ type: "text", text: "Replacement answer" }), line({ type: "done", status: "complete", sig: "sig3" })]));
+    render(<ChatApp {...props} />);
+    chipAsk("Break one?");
+    await askAgain("Break two?");
+    const retry = await screen.findByRole("button", { name: "Ask again" });
+    await askAgain("Break one?");
+    await screen.findByText("Later answer");
+    expect(retry).toBeDisabled();
+    release();
+    await waitFor(() => expect(retry).toBeEnabled());
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "A saved draft" } });
+    fireEvent.click(retry);
+    await screen.findByText("Replacement answer");
+    expect(body(3)).toEqual(body(1));
+    expect(body(3).history).toEqual([{ question: "Break one?", answer: "First answer", sig: "sig1" }]);
+    const answers = document.querySelectorAll("[data-message='answer']");
+    expect(answers).toHaveLength(3);
+    expect(answers[1]).toHaveTextContent("Replacement answer");
+    expect(answers[2]).toHaveTextContent("Later answer");
+    expect(screen.queryByText("Failed answer")).toBeNull();
+    expect(screen.getByRole("textbox")).toHaveValue("A saved draft");
+  });
+
+  it.each([undefined, "https://www.linkedin.com/in/jordan-example"])("submits in preview and shows the invite state with URL %s", async (linkedinUrl) => {
+    fetchMock.mockResolvedValue(ndjson([line({ type: "invite", linkedinUrl })]));
+    render(<ChatApp {...props} preview />);
+    const note = screen.getByText("You’re viewing a preview. Asking questions needs an invitation link from Jordan.");
+    expect(note.nextElementSibling).toHaveAttribute("data-composer");
+    chipAsk("Break one?");
+    expect(await screen.findByText(linkedinUrl
+      ? "Asking questions needs an invitation link. Message me on LinkedIn and I’ll send you one."
+      : "Asking questions needs an invitation link. Ask the person who shared this site with you for one.")).toBeInTheDocument();
+    const link = screen.queryByRole("link", { name: "Message Jordan on LinkedIn" });
+    if (linkedinUrl) {
+      expect(link).toHaveAttribute("href", linkedinUrl);
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    } else expect(link).toBeNull();
+    expect(note).toBeInTheDocument();
+  });
+
+  it("hides the preview notice for invited visitors", () => {
+    render(<ChatApp {...props} preview={false} />);
+    expect(screen.queryByText(/You’re viewing a preview/)).toBeNull();
+  });
 
   it("sends signed turns as history", async () => {
     fetchMock.mockImplementation(async () =>
@@ -285,6 +353,24 @@ describe("ChatApp + AskPanel", () => {
   describe("empty state, starters and Clear chat", () => {
     const answered = () =>
       ndjson([line({ type: "text", text: "ans" }), line({ type: "done", status: "complete", sig: "s1" })]);
+
+    it("puts the tagline and dot-separated proof points between the name and pitch", () => {
+      const tagline = "Builds tools for fictional ports";
+      const proofPoints = ["Launched a dock scheduler", "Led a logistics team"];
+      const { rerender } = render(<ChatApp {...props} tagline={tagline} proofPoints={proofPoints} />);
+      const name = screen.getByText(props.candidateName);
+      const line = screen.getByText(tagline);
+      const points = within(screen.getByRole("region", { name: "Answers" })).getByRole("list");
+      expect(name.nextElementSibling).toBe(line);
+      expect(line.nextElementSibling).toBe(points);
+      expect(points).toHaveTextContent(proofPoints.join(" · "));
+      expect(within(points).getAllByRole("listitem")).toHaveLength(2);
+      expect(points.nextElementSibling).toBe(screen.getByText(props.blurb));
+      rerender(<ChatApp {...props} proofPoints={[]} />);
+      expect(screen.queryByText(tagline)).toBeNull();
+      expect(points).not.toBeInTheDocument();
+      expect(name.nextElementSibling).toBe(screen.getByText(props.blurb));
+    });
 
     it("empty state shows the blurb and a how-this-works link before any question; both disappear after the first", async () => {
       fetchMock.mockImplementation(async () => answered());

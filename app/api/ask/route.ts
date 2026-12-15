@@ -7,10 +7,10 @@ import { buildSystemPrompt, buildRagSystemPrompt, buildWideSystemPrompt } from "
 import { ConfigError, readAskConfig, streamAnswer } from "@/lib/claude";
 import { encodeEvent, MAX_QUESTION_CHARS, type AskEvent } from "@/lib/events";
 import { historySecret, parseHistory, signTurn } from "@/lib/history";
-import { INVITE_HEADER, inviteNeededAnswer } from "@/lib/invite";
+import { INVITE_HEADER, inviteLinkedInUrl } from "@/lib/invite";
 
 import { configuredApproach, configuredStrategy, type RetrievalStrategy } from "@/lib/retrieval/load";
-import { prepareProductionRagPipeline, createWholeFallbackGuard, generatorContextLimit, UNAVAILABLE_ANSWER } from "@/lib/retrieval/production";
+import { prepareProductionRagPipeline, createWholeFallbackGuard, generatorContextLimit } from "@/lib/retrieval/production";
 import { requestByteBound, fitsGeneratorContext } from "@/lib/retrieval/size-guard";
 import type { AskConfig } from "@/lib/claude";
 import type { Turn } from "@/lib/history";
@@ -65,16 +65,14 @@ async function* answerEvents(question: string, corpus: Corpus, config: AskConfig
       }
       if (signal.aborted) return;
       if (!wideSystem) {
-        yield { type: 'text', text: UNAVAILABLE_ANSWER };
-        yield { type: 'done', status: 'incomplete' };
+        yield { type: 'error', reason: 'unavailable' };
         return;
       }
       yield* streamAnswer(question, wideSystem, config, undefined, signal, history);
       return;
     }
     if (generatorContextLimit() === undefined) {
-      yield { type: 'text', text: UNAVAILABLE_ANSWER };
-      yield { type: 'done', status: 'complete' };
+      yield { type: 'error', reason: 'unavailable' };
       return;
     }
     try {
@@ -85,8 +83,7 @@ async function* answerEvents(question: string, corpus: Corpus, config: AskConfig
       switch (result.kind) {
         case 'cancelled': return;
         case 'unavailable':
-          yield { type: 'text', text: UNAVAILABLE_ANSWER };
-          yield { type: 'done', status: 'incomplete' };
+          yield { type: 'error', reason: 'unavailable' };
           return;
         case 'route':
           yield { type: 'text', text: result.answer };
@@ -105,8 +102,7 @@ async function* answerEvents(question: string, corpus: Corpus, config: AskConfig
       const eligible = await createWholeFallbackGuard({ corpus, corpusDir: resolveCorpusDir(), config })({ question, history, signal, system });
       if (signal.aborted) return;
       if (!eligible.eligible) {
-        yield { type: 'text', text: UNAVAILABLE_ANSWER };
-        yield { type: 'done', status: 'complete' };
+        yield { type: 'error', reason: 'unavailable' };
         return;
       }
     }
@@ -140,9 +136,9 @@ async function inviteNeeded(): Promise<Response> {
   } catch (err) {
     logServerError("[ask] corpus error (invite message)", err);
   }
-  const body = encodeEvent({ type: "text", text: inviteNeededAnswer(corpus) }) + encodeEvent({ type: "done", status: "complete" });
+  const body = encodeEvent({ type: "invite", linkedinUrl: inviteLinkedInUrl(corpus?.profile.links ?? []) });
   return new Response(body, {
-    headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+    headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" },
   });
 }
 
@@ -203,7 +199,7 @@ export async function POST(request: Request): Promise<Response> {
           // Never error the stream without a terminal event.
           logServerError("[ask] stream generator threw", err);
           controller.enqueue(
-            encoder.encode(encodeEvent({ type: "error", message: "The answer was cut off. Try again." })),
+            encoder.encode(encodeEvent({ type: "error", reason: "unavailable" })),
           );
           request.signal.removeEventListener('abort', abort);
           controller.close();

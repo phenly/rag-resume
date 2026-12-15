@@ -17,6 +17,9 @@ type Props = {
   starterQuestions: string[];
   breakItQuestions: string[];
   blurb: string;
+  tagline?: string;
+  proofPoints?: string[];
+  preview?: boolean;
 };
 
 /** Uses the layout's ChatProvider when there is one; otherwise (tests, standalone use) brings its own. */
@@ -30,7 +33,7 @@ export function ChatApp(props: Props) {
   );
 }
 
-function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl, blurb }: Props) {
+function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl, blurb, tagline, proofPoints, preview }: Props) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const subscribeToViewport = useCallback((onChange: () => void) => {
     const media = window.matchMedia(DESKTOP_QUERY);
@@ -130,6 +133,9 @@ function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl
             candidateName={candidateName}
             photoUrl={photoUrl}
             blurb={blurb}
+            tagline={tagline}
+            proofPoints={proofPoints}
+            preview={preview}
             starterQuestions={starterQuestions}
             onPick={fill}
             inputRef={inputRef}

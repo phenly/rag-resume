@@ -40,8 +40,6 @@ export function lastStats(): AskStats {
   return stats;
 }
 
-const CUT_OFF = "The answer was cut off. Try again.";
-
 export async function* streamAnswer(
   question: string,
   system: Anthropic.Beta.BetaTextBlockParam[],
@@ -93,12 +91,14 @@ export async function* streamAnswer(
     if (msg.stop_reason === "refusal") yield { type: "done", status: "refused" };
     else if (msg.stop_reason === "end_turn" || msg.stop_reason === "stop_sequence")
       yield { type: "done", status: "complete" };
-    else yield { type: "done", status: "incomplete" };
-  } catch {
+    else if (msg.stop_reason === "max_tokens") yield { type: "done", status: "incomplete" };
+    else yield { type: "error", reason: "connection" };
+  } catch (error) {
     finished = true; // abort below only matters if the client left
     if (signal?.aborted) return; // client left; nobody is listening
     console.error("[ask] stream failed");
-    yield { type: "error", message: CUT_OFF };
+    const unavailable = error instanceof Anthropic.APIError && !(error instanceof Anthropic.APIConnectionError);
+    yield { type: "error", reason: unavailable ? "unavailable" : "connection" };
   } finally {
     signal?.removeEventListener("abort", onAbort);
     // Consumer stopped early (generator return/cancel) or client aborted: stop billing.
