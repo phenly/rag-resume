@@ -1,26 +1,63 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
 export const INVITE_COOKIE = "invite";
 
 export type InviteResult = { kind: "pass" } | { kind: "deny" } | { kind: "set-cookie"; token: string };
 
-/** Valid tokens from INVITE_TOKENS (comma-separated). Empty set means the gate is off. */
-export function inviteTokens(configured: string | undefined): Set<string> {
-  return new Set(
-    (configured ?? "")
-      .split(",")
-      .map((t) => t.trim())
-      .filter((t) => t !== ""),
-  );
+export type InviteConfig = {
+  /** INVITE_TOKENS: comma-separated fixed tokens. */
+  configured: string | undefined;
+  /** INVITE_SECRET: key for signed per-person invites, made locally with scripts/invite.ts. */
+  secret?: string | undefined;
+  /** INVITE_REVOKED: comma-separated names whose signed invites no longer work. */
+  revoked?: string | undefined;
+};
+
+const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const SIGNED = /^([a-z0-9][a-z0-9-]{0,39})\.([0-9a-f]{24})$/;
+
+function list(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((t) => t.trim())
+    .filter((t) => t !== "");
 }
 
-export function checkInvite(input: {
-  queryToken: string | null;
-  cookieToken: string | null;
-  configured: string | undefined;
-}): InviteResult {
+/** Valid tokens from INVITE_TOKENS (comma-separated). */
+export function inviteTokens(configured: string | undefined): Set<string> {
+  return new Set(list(configured));
+}
+
+function signature(secret: string, name: string): string {
+  return createHmac("sha256", secret).update(`invite:v1:${name}`).digest("hex").slice(0, 24);
+}
+
+/** A signed invite for one person: `<name>.<signature>`. Valid wherever INVITE_SECRET matches. */
+export function signInvite(secret: string, name: string): string {
+  if (secret.length < 32) throw new Error("INVITE_SECRET must be at least 32 characters");
+  if (!NAME.test(name)) throw new Error("Invite names use lowercase letters, digits and hyphens (max 40)");
+  return `${name}.${signature(secret, name)}`;
+}
+
+function signedValid(token: string, secret: string, revoked: Set<string>): boolean {
+  const match = SIGNED.exec(token);
+  if (!match) return false;
+  const [, name, sig] = match;
+  if (revoked.has(name)) return false;
+  return timingSafeEqual(Buffer.from(sig), Buffer.from(signature(secret, name)));
+}
+
+/** The gate is off when neither fixed tokens nor a signing secret is configured. */
+export function checkInvite(
+  input: { queryToken: string | null; cookieToken: string | null } & InviteConfig,
+): InviteResult {
   const tokens = inviteTokens(input.configured);
-  if (tokens.size === 0) return { kind: "pass" };
+  const secret = (input.secret ?? "").trim();
+  if (tokens.size === 0 && secret === "") return { kind: "pass" };
+  const revoked = new Set(list(input.revoked).map((n) => n.toLowerCase()));
+  const valid = (token: string) => tokens.has(token) || (secret !== "" && signedValid(token, secret, revoked));
   if (input.queryToken !== null) {
-    return tokens.has(input.queryToken) ? { kind: "set-cookie", token: input.queryToken } : { kind: "deny" };
+    return valid(input.queryToken) ? { kind: "set-cookie", token: input.queryToken } : { kind: "deny" };
   }
-  return input.cookieToken !== null && tokens.has(input.cookieToken) ? { kind: "pass" } : { kind: "deny" };
+  return input.cookieToken !== null && valid(input.cookieToken) ? { kind: "pass" } : { kind: "deny" };
 }

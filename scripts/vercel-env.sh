@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Push production env vars to the linked Vercel project. Reads ANTHROPIC_API_KEY, RAG_MODEL and
-# RAG_EFFORT from .env.local; creates HISTORY_SECRET and an invite token per name in .env.deploy (gitignored).
+# RAG_EFFORT from .env.local; creates HISTORY_SECRET, INVITE_SECRET and a fixed invite token per name in .env.deploy
+# (gitignored). Prefer signed invites (npx tsx scripts/invite.ts <name>): they need no env change or redeploy.
+# INVITE_REVOKED=name,name in .env.deploy turns off those people's signed invites (pushed here; needs a redeploy).
 # The answering approach comes from .env.deploy: CVAI_APPROACH=whole|rag (default whole) and, for rag,
 # CVAI_RETRIEVAL_STRATEGY=jev|wide. rag also pushes VOYAGE_API_KEY and RAG_GENERATOR_CONTEXT_TOKENS from .env.local.
 # CVAI_SKIN=cvai|pixelbytes in .env.deploy sets the default look (default cvai); visitors can still switch.
@@ -18,21 +20,24 @@ for who in "$@"; do
   command grep -q "^$key=" .env.deploy || printf '%s=%s\n' "$key" "$(openssl rand -hex 12)" >> .env.deploy
 done
 command grep -q '^HISTORY_SECRET=' .env.deploy || printf 'HISTORY_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env.deploy
+command grep -q '^INVITE_SECRET=' .env.deploy || printf 'INVITE_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env.deploy
 history_secret="$(command grep '^HISTORY_SECRET=' .env.deploy | cut -d= -f2)"
-tokens="$(command grep '^INVITE_' .env.deploy | cut -d= -f2 | paste -sd, -)"
+invite_secret="$(command grep '^INVITE_SECRET=' .env.deploy | cut -d= -f2)"
+tokens="$(command grep '^INVITE_' .env.deploy | command grep -v -E '^INVITE_(SECRET|REVOKED)=' | cut -d= -f2 | paste -sd, - || true)"
 
+# --force overwrites in place (the CLI no longer lets agents remove variables with --yes).
 put() {
-  vercel env rm "$1" production --yes >/dev/null 2>&1 || true
-  printf '%s' "$2" | vercel env add "$1" production >/dev/null
+  printf '%s' "$2" | vercel env add "$1" --environment production --force --type "${3:-config}" >/dev/null
   echo "set $1"
 }
-put ANTHROPIC_API_KEY "${DEPLOY_ANTHROPIC_API_KEY:-$ANTHROPIC_API_KEY}"
+put ANTHROPIC_API_KEY "${DEPLOY_ANTHROPIC_API_KEY:-$ANTHROPIC_API_KEY}" secret
 put CORPUS_DIR deploy-corpus
 put RAG_MODEL "${RAG_MODEL:-claude-opus-5-5}"
 put RAG_EFFORT "${RAG_EFFORT:-medium}"
 put ALLOWED_HOSTS "$host"
 put INVITE_TOKENS "$tokens"
 put HISTORY_SECRET "$history_secret"
+put INVITE_SECRET "$invite_secret" secret
 
 deploy_value() { command grep "^$1=" .env.deploy | head -n 1 | cut -d= -f2- || true; }
 approach="$(deploy_value CVAI_APPROACH)"; approach="${approach:-whole}"
@@ -41,6 +46,8 @@ put CVAI_APPROACH "$approach"
 skin="$(deploy_value CVAI_SKIN)"; skin="${skin:-cvai}"
 [[ "$skin" == cvai || "$skin" == pixelbytes ]] || { echo 'CVAI_SKIN in .env.deploy must be cvai or pixelbytes' >&2; exit 1; }
 put CVAI_SKIN "$skin"
+revoked="$(deploy_value INVITE_REVOKED)"
+if [[ -n "$revoked" ]]; then put INVITE_REVOKED "$revoked"; fi
 if [[ "$approach" == rag ]]; then
   strategy="$(deploy_value CVAI_RETRIEVAL_STRATEGY)"; strategy="${strategy:-jev}"
   [[ "$strategy" == jev || "$strategy" == wide ]] || { echo 'CVAI_RETRIEVAL_STRATEGY in .env.deploy must be jev or wide' >&2; exit 1; }

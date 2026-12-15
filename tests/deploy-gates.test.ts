@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkInvite } from "@/lib/invite";
+import { checkInvite, signInvite } from "@/lib/invite";
 import { allowedHostnames, guardLocalRequest } from "@/lib/request-guard";
 
 describe("checkInvite", () => {
@@ -25,6 +25,67 @@ describe("checkInvite", () => {
     expect(checkInvite({ queryToken: null, cookieToken: "abc", configured })).toEqual({ kind: "pass" });
     expect(checkInvite({ queryToken: null, cookieToken: null, configured })).toEqual({ kind: "deny" });
     expect(checkInvite({ queryToken: null, cookieToken: "old", configured })).toEqual({ kind: "deny" });
+  });
+});
+
+describe("signed invites", () => {
+  const secret = "s".repeat(64);
+  const other = "t".repeat(64);
+  const signed = signInvite(secret, "pat");
+
+  it("accepts a signed invite with only a secret configured, as query and as cookie", () => {
+    expect(signed).toMatch(/^pat\.[0-9a-f]{24}$/);
+    expect(checkInvite({ queryToken: signed, cookieToken: null, configured: undefined, secret })).toEqual({
+      kind: "set-cookie",
+      token: signed,
+    });
+    expect(checkInvite({ queryToken: null, cookieToken: signed, configured: undefined, secret })).toEqual({
+      kind: "pass",
+    });
+  });
+
+  it("keeps fixed tokens working beside signed invites", () => {
+    expect(checkInvite({ queryToken: null, cookieToken: "abc", configured: "abc", secret })).toEqual({ kind: "pass" });
+    expect(checkInvite({ queryToken: null, cookieToken: signed, configured: "abc", secret })).toEqual({ kind: "pass" });
+  });
+
+  it("denies a forged, renamed, other-secret or malformed invite", () => {
+    const sig = signed.split(".")[1];
+    for (const token of [
+      `pat.${"0".repeat(24)}`,
+      `sam.${sig}`,
+      signInvite(other, "pat"),
+      `pat.${sig.toUpperCase()}`,
+      `pat.${sig}0`,
+      "pat",
+      `.${sig}`,
+    ]) {
+      expect(checkInvite({ queryToken: null, cookieToken: token, configured: undefined, secret })).toEqual({
+        kind: "deny",
+      });
+    }
+  });
+
+  it("denies a revoked name, case-insensitively, without affecting others", () => {
+    const revoked = " Pat , other";
+    expect(checkInvite({ queryToken: null, cookieToken: signed, configured: undefined, secret, revoked })).toEqual({
+      kind: "deny",
+    });
+    const sam = signInvite(secret, "sam");
+    expect(checkInvite({ queryToken: null, cookieToken: sam, configured: undefined, secret, revoked })).toEqual({
+      kind: "pass",
+    });
+  });
+
+  it("ignores signed-looking tokens when no secret is set", () => {
+    expect(checkInvite({ queryToken: null, cookieToken: signed, configured: "abc" })).toEqual({ kind: "deny" });
+  });
+
+  it("refuses short secrets and bad names", () => {
+    expect(() => signInvite("short", "pat")).toThrow(/32 characters/);
+    expect(() => signInvite(secret, "Pat")).toThrow(/lowercase/);
+    expect(() => signInvite(secret, "a.b")).toThrow(/lowercase/);
+    expect(() => signInvite(secret, "")).toThrow(/lowercase/);
   });
 });
 

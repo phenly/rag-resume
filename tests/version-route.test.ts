@@ -5,6 +5,7 @@ import { GET } from "@/app/api/version/route";
 import { loadCorpus } from "@/lib/corpus";
 import { resetCorpusCache } from "@/lib/corpus-cache";
 import { config, proxy } from "@/proxy";
+import { signInvite } from "@/lib/invite";
 import * as retrievalLoad from "@/lib/retrieval/load";
 import { RETRIEVAL_CONFIG_VERSION } from "@/lib/retrieval/pipeline";
 import { WIDE_CONFIG_VERSION } from "@/lib/retrieval/pipeline-wide";
@@ -100,6 +101,18 @@ describe("GET /api/version", () => {
     expect(proxy(new NextRequest(url, { headers: { cookie: "invite=wrong" } })).status).toBe(404);
     const allowed = proxy(new NextRequest(url, { headers: { cookie: "invite=test-invite" } }));
     expect(allowed.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("admits a signed invite from INVITE_SECRET and honors INVITE_REVOKED", () => {
+    const secret = "k".repeat(64);
+    vi.stubEnv("INVITE_TOKENS", "");
+    vi.stubEnv("INVITE_SECRET", secret);
+    const url = "http://localhost/api/version";
+    const cookie = `invite=${signInvite(secret, "pat")}`;
+    expect(proxy(new NextRequest(url)).status).toBe(404);
+    expect(proxy(new NextRequest(url, { headers: { cookie } })).headers.get("x-middleware-next")).toBe("1");
+    vi.stubEnv("INVITE_REVOKED", "pat");
+    expect(proxy(new NextRequest(url, { headers: { cookie } })).status).toBe(404);
   });
 
   it("rejects foreign hosts and origins", async () => {

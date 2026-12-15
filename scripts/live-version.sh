@@ -15,7 +15,7 @@ if [[ ! -r .env.deploy ]]; then
   echo 'Cannot read .env.deploy' >&2
   exit 1
 fi
-token="$(awk '/^INVITE_[A-Z_]*=/ { sub(/^[^=]*=/, ""); sub(/\r$/, ""); print; exit }' .env.deploy)"
+token="$(awk '/^INVITE_[A-Z_]*=/ && !/^INVITE_(SECRET|REVOKED)=/ { sub(/^[^=]*=/, ""); sub(/\r$/, ""); print; exit }' .env.deploy)"
 # Accept the usual quoted dotenv values too; never source the file as shell code.
 if [[ "$token" == \"*\" || "$token" == \'*\' ]]; then
   token="${token:1:${#token}-2}"

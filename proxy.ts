@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { checkInvite, INVITE_COOKIE } from "@/lib/invite";
 
 /**
- * Invite gate for deployed copies. With INVITE_TOKENS unset (local dev) every request passes.
+ * Invite gate for deployed copies. With INVITE_TOKENS and INVITE_SECRET unset (local dev) every request passes.
+ * Signed invites (scripts/invite.ts) need no redeploy; fixed INVITE_TOKENS do.
  * A visitor opens /?invite=<token> once; the token moves into an httpOnly cookie and the
  * query string is dropped. Requests without a valid cookie get a 404: browser page loads see a short
  * HTML page explaining the invite link; API and other requests get plain text. Neither reads the corpus.
@@ -12,6 +13,8 @@ export function proxy(request: NextRequest) {
     queryToken: request.nextUrl.searchParams.get("invite"),
     cookieToken: request.cookies.get(INVITE_COOKIE)?.value ?? null,
     configured: process.env.INVITE_TOKENS,
+    secret: process.env.INVITE_SECRET,
+    revoked: process.env.INVITE_REVOKED,
   });
   if (result.kind === "pass") return NextResponse.next();
   if (result.kind === "deny") return deny(request);
