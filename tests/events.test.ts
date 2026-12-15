@@ -33,8 +33,16 @@ describe("events", () => {
     expect(createEventParser()(encodeEvent(a) + encodeEvent(b))).toEqual([a, b]);
   });
 
-  it("rejects a malformed invite or an unknown stream failure", () => {
-    expect(() => createEventParser()('{"type":"invite","linkedinUrl":42}\n')).toThrow("Invalid answer event");
-    expect(() => createEventParser()('{"type":"error","reason":"unknown"}\n')).toThrow("Invalid answer event");
+  it("drops a malformed invite or an unknown stream failure", () => {
+    expect(createEventParser()('{"type":"invite","linkedinUrl":42}\n')).toEqual([]);
+    expect(createEventParser()('{"type":"error","reason":"unknown"}\n')).toEqual([]);
+  });
+
+  it("keeps the good events when a bad line arrives in the same chunk", () => {
+    const chunk = '{"type":"text","text":"Hi"}\nnot json\n{"type":"mystery"}\n{"type":"done","status":"complete","sig":"s"}\n';
+    expect(createEventParser()(chunk)).toEqual([
+      { type: "text", text: "Hi" },
+      { type: "done", status: "complete", sig: "s" },
+    ]);
   });
 });

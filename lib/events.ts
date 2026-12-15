@@ -15,8 +15,14 @@ export function encodeEvent(e: AskEvent): string {
   return JSON.stringify(e) + "\n";
 }
 
-function decodeEvent(line: string): AskEvent {
-  const event = JSON.parse(line);
+/** Returns null for a line that is not valid JSON or not a known event, so one bad line can't discard the good ones. */
+function decodeEvent(line: string): AskEvent | null {
+  let event;
+  try {
+    event = JSON.parse(line);
+  } catch {
+    return null;
+  }
   switch (event?.type) {
     case "text":
       if (typeof event.text === "string") return event;
@@ -32,16 +38,16 @@ function decodeEvent(line: string): AskEvent {
       if (event.reason === "unavailable" || event.reason === "connection") return event;
       break;
   }
-  throw new Error("Invalid answer event");
+  return null;
 }
 
-/** Returns a parser that buffers partial lines across chunks. */
+/** Returns a parser that buffers partial lines across chunks and skips unknown or malformed lines. */
 export function createEventParser(): (chunk: string) => AskEvent[] {
   let buffer = "";
   return (chunk) => {
     buffer += chunk;
     const lines = buffer.split("\n");
     buffer = lines.pop() ?? "";
-    return lines.filter((l) => l.trim() !== "").map(decodeEvent);
+    return lines.filter((l) => l.trim() !== "").map(decodeEvent).filter((e): e is AskEvent => e !== null);
   };
 }
