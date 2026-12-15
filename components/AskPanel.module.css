@@ -8,7 +8,7 @@
 .announcer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .form { display: flex; flex-direction: column; flex: 0 0 auto; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); }
 /* One container holds the question box and Ask; it carries the focus ring for the box. */
-.composer { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2); background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-input); transition: border-color var(--motion-hover); }
+.composer { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2); background: var(--color-card); border: 1px solid var(--color-control-border); border-radius: var(--radius-input); transition: border-color var(--motion-hover); }
 .composer:focus-within { outline: var(--focus-ring-width) solid var(--color-accent); outline-offset: var(--focus-ring-offset); }
 .textarea { display: block; width: 100%; min-height: var(--textarea-min-height); max-height: var(--textarea-max-height); resize: none; field-sizing: content; padding: var(--space-1) var(--space-2); font: inherit; color: inherit; background: transparent; border: 0; }
 .textarea::placeholder { color: var(--color-muted); }
@@ -16,5 +16,6 @@
 .ask { align-self: flex-end; min-height: var(--tap-target-min); padding: var(--space-1) var(--space-5); font: inherit; font-weight: 600; color: var(--color-on-accent); background: var(--color-accent); border: 0; border-radius: var(--radius-chip); cursor: pointer; transition: background-color var(--motion-hover); }
 .ask:hover:not(:disabled) { background: var(--color-accent-hover); }
 .ask:disabled { background: var(--color-disabled); cursor: not-allowed; }
+@media (width <= 768px) { .hasMessages { padding-inline: var(--space-3); } }
 @keyframes enter { from { opacity: 0; transform: translateY(var(--motion-enter-rise)); } }
 @media (prefers-reduced-motion: reduce) { .userBubble { animation: none; } }

@@ -1,7 +1,6 @@
 .menu { display: flex; flex-direction: column; gap: var(--menu-item-gap); min-height: 0; margin: calc(var(--sidebar-inset) * -1); padding: var(--sidebar-inset); overflow-y: auto; }
 .menu[hidden] { display: none; }
 .menu > * { flex: 0 0 auto; }
-.heading { margin: 0 0 var(--space-2); font-size: var(--font-size-heading); }
 /* Top-level item styling lives in MenuItem.module.css. */
 .rule { width: 100%; margin: var(--space-2) 0; border: 0; border-top: 1px solid var(--color-border); }
 .close { display: flex; align-items: center; justify-content: center; align-self: flex-end; width: var(--menu-button-size); height: var(--menu-button-size); padding: 0; font: inherit; font-size: var(--font-size-title); line-height: 1; color: var(--color-text); background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-input); cursor: pointer; transition: background-color var(--motion-hover), border-color var(--motion-hover); }

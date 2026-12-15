@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { isSkin, SKIN_STORAGE_KEY, type Skin } from "@/lib/skin";
 import styles from "./SkinToggle.module.css";
 
-const LABELS: Record<Skin, string> = { cvai: "AI-CV", pixelbytes: "PixelBytes" };
+const LABELS: Record<Skin, string> = { cvai: "Paper (Light)", pixelbytes: "Digital (Dark)" };
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);

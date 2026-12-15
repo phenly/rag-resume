@@ -62,7 +62,7 @@ describe("ChatApp", () => {
     render(<ChatApp {...props} />);
     const menu = screen.getByRole("complementary", { name: "Menu" });
     const order = Array.from(menu.querySelectorAll("a, button, hr")).map((el) => el.tagName === "HR" ? "—" : el.textContent);
-    expect(order).toEqual(["About Jordan", "How AI-CV Works", "—", "Try asking (2)", "Try to break it (1)", "—", "Clear chat", "—", "AI-CV", "PixelBytes"]);
+    expect(order).toEqual(["About Jordan", "How AI-CV Works", "—", "Try asking (2)", "Try to break it (1)", "—", "Clear chat", "—", "Paper (Light)", "Digital (Dark)"]);
   });
 
   it("first screen: shows the name under the photo, then the blurb", () => {
@@ -152,7 +152,7 @@ describe("ChatApp", () => {
     expect(within(menu).getByRole("link", { name: "About Jordan" })).toHaveAttribute("href", "/about");
     expect(within(menu).getByRole("link", { name: "How AI-CV Works" })).toHaveAttribute("href", "/how-it-works");
     const items = Array.from(menu.querySelectorAll("a, button")).map((el) => el.textContent);
-    expect(items).toEqual(["About Jordan", "How AI-CV Works", "Try asking (2)", "Try to break it (1)", "Clear chat", "AI-CV", "PixelBytes"]);
+    expect(items).toEqual(["About Jordan", "How AI-CV Works", "Try asking (2)", "Try to break it (1)", "Clear chat", "Paper (Light)", "Digital (Dark)"]);
     expect(within(menu).queryByText("Engineering leader")).toBeNull();
   });
 
@@ -187,7 +187,7 @@ describe("ChatApp", () => {
     render(<ChatApp {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const close = screen.getByRole("button", { name: "Close menu" });
-    const last = screen.getByRole("button", { name: "PixelBytes" });
+    const last = screen.getByRole("button", { name: "Digital (Dark)" });
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });
     expect(close).toHaveFocus();

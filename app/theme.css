@@ -2,6 +2,7 @@
   --color-page: #f5f1e8;
   --color-card: #fffdf9;
   --color-border: #e3dccd;
+  --color-control-border: #887766;
   --color-text: #1d1b18;
   --color-muted: #625c52;
   --color-accent: #14595b;
@@ -88,7 +89,6 @@
   --chip-padding-y: 2px;
   --chip-padding-x: var(--space-3);
   --font-size-chip: 13px;
-  /* The "Based on" line under an answer. */
   --font-size-note: 12.5px;
   --menu-button-size: 36px;
   --menu-icon-size: 18px;
@@ -97,8 +97,6 @@
   --radius-bubble-tail: 4px;
   --bubble-user-max: 75%;
   --bubble-answer-max: 85%;
-  --examples-min-height: 200px;
-  --examples-scroll-gap: var(--space-2);
   --avatar-size: 112px;
   --header-avatar-size: 32px;
   /* Top-level side-menu items (links, disclosure toggles, Clear chat) share one look. */
@@ -118,6 +116,7 @@
   --color-page: #0a0e15;
   --color-card: #111926;
   --color-border: #223047;
+  --color-control-border: #657790;
   --color-text: #e8eef6;
   --color-muted: #8a99ad;
   --color-accent: #00eed0;
@@ -158,6 +157,8 @@ html, body {
   :root {
     --font-size-page-title: 28px;
     --font-size-pitch: 20px;
+    --bubble-user-max: 90%;
+    --bubble-answer-max: 100%;
   }
 }
 

@@ -3,7 +3,7 @@
 > [!WARNING]
 > **Work in progress (alpha).** This is a personal project under active development, not a finished product. Expect rough edges, breaking changes to the corpus format, scripts, and settings, and documentation that may lag the code. There is no stability or support promise yet, and the RAG approach the name refers to is still being built (see [Evaluation harness](#evaluation-harness)).
 
-A local-only Next.js page that answers questions about a candidate by sending their career archive to Claude. A visitor sees a chat-first page styled as a personal document (warm paper, a serif for the voice, one teal accent): the candidate's photo, name and a one-line pitch, then a messaging-style chat where their question appears on the right, Claude's answer streams in on the left, and answers cite the notes they came from in a "Based on" line. A side menu links to an `/about` profile card.
+A local-only Next.js page that answers questions about a candidate by sending their career archive to Claude. A visitor sees a chat-first page styled as a personal document (warm paper, a serif for the voice, one teal accent): the candidate's photo, name and a one-line pitch, then a messaging-style chat where their question appears on the right and Claude's answer streams in on the left. The raw answer retains its "Based on" line, which the chat hides. A side menu links to an `/about` profile card.
 
 There is also a `/how-it-works` page that explains the app in numbered sections with diagrams. It describes whichever answering mode is configured (`whole`, `wide` or `jev`), can open with a first-person note from the candidate (see `builderNote` below), and shows who receives what you type. Its text and every diagram label live in `lib/how-it-works-copy.ts`; the diagram components are in `components/diagrams/`. Colours, fonts and sizes are tokens in `app/theme.css`.
 
@@ -27,7 +27,7 @@ Settings in `.env.local`:
 | `ANTHROPIC_API_KEY` | (none, required) | Your Anthropic API key |
 | `CVAI_APPROACH` | `whole` | `whole` sends the whole corpus; `rag` opts into retrieval |
 | `CVAI_RETRIEVAL_STRATEGY` | `jev` | Retrieval strategy when using `rag`: `jev` or `wide` |
-| `CVAI_SKIN` | `cvai` | Default style for every visitor: `cvai` (paper) or `pixelbytes` (pixelbytes.net, dark). Visitors can switch with the menu's Style toggle; their choice is kept in that browser |
+| `CVAI_SKIN` | `cvai` | Default style for every visitor: `cvai` (paper) or `pixelbytes` (pixelbytes.net, dark). Visitors can choose **Paper (Light)** or **Digital (Dark)** in the side menu. The browser remembers their choice. |
 | `CORPUS_DIR` | `sample-corpus` | Folder holding the career archive |
 | `RAG_MODEL` | `claude-opus-5-5` | Model used to answer |
 | `RAG_EFFORT` | `medium` | `low`, `medium`, `high`, `xhigh`, or `max` |
