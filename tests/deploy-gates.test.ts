@@ -17,8 +17,9 @@ describe("checkInvite", () => {
     });
   });
 
-  it("denies a wrong query token even with a valid cookie", () => {
-    expect(checkInvite({ queryToken: "nope", cookieToken: "abc", configured })).toEqual({ kind: "deny" });
+  it("falls back to a valid cookie when the link token is wrong", () => {
+    expect(checkInvite({ queryToken: "nope", cookieToken: "abc", configured })).toEqual({ kind: "pass" });
+    expect(checkInvite({ queryToken: "nope", cookieToken: null, configured })).toEqual({ kind: "deny" });
   });
 
   it("passes a valid cookie and denies a missing or revoked one", () => {
@@ -116,45 +117,53 @@ describe("ALLOWED_HOSTS", () => {
 describe("proxy invite gate", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  async function denied(path: string, init: { method?: string; accept?: string } = {}) {
+  async function call(path: string, init: { method?: string; accept?: string; cookie?: string; claim?: string } = {}) {
     vi.stubEnv("INVITE_TOKENS", "abc");
     const { proxy } = await import("@/proxy");
     const { NextRequest } = await import("next/server");
     const headers: Record<string, string> = {};
     if (init.accept) headers.accept = init.accept;
+    if (init.cookie) headers.cookie = init.cookie;
+    if (init.claim) headers["x-cvai-invite"] = init.claim;
     return proxy(new NextRequest(`https://example.vercel.app${path}`, { method: init.method ?? "GET", headers }));
   }
+  const passes = (res: Response) => res.headers.get("x-middleware-next") === "1";
+  const askHeader = (res: Response) => res.headers.get("x-middleware-request-x-cvai-invite");
 
-  it("gives a browser page request a friendly HTML 404 with no personal content", async () => {
-    const res = await denied("/about", { accept: "text/html,application/xhtml+xml,*/*;q=0.8" });
-    expect(res.status).toBe(404);
-    expect(res.headers.get("content-type")).toMatch(/^text\/html/);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(res.headers.get("x-robots-tag")).toBe("noindex");
-    const html = await res.text();
-    expect(html).toMatch(/^<!DOCTYPE html>/i);
-    expect(html).toContain("This page needs an invite link");
-    expect(html).toContain("Open the full link you were sent — it ends with ?invite= followed by a code.");
-    expect(html).toContain("If it isn't working, ask the person who shared it for a fresh one.");
-    expect(html).not.toMatch(/<script|<link|src=|https?:\/\//i);
-  });
-
-  it("serves the HTML page for HEAD too", async () => {
-    const res = await denied("/", { method: "HEAD", accept: "text/html" });
-    expect(res.status).toBe(404);
-    expect(res.headers.get("content-type")).toMatch(/^text\/html/);
-  });
-
-  it("keeps the plain-text 404 for API, non-HTML and non-GET requests", async () => {
+  it("serves pages, page data and the photo to visitors without an invite, marked noindex", async () => {
     for (const res of [
-      await denied("/api/ask", { accept: "text/html" }),
-      await denied("/api/photo"),
-      await denied("/", { accept: "application/json" }),
-      await denied("/", { method: "POST", accept: "text/html" }),
+      await call("/", { accept: "text/html" }),
+      await call("/about", { accept: "text/html" }),
+      await call("/how-it-works", { accept: "text/x-component" }),
+      await call("/api/photo"),
     ]) {
+      expect(passes(res)).toBe(true);
+      expect(res.headers.get("x-robots-tag")).toBe("noindex");
+    }
+  });
+
+  it("tells /api/ask whether the visitor is invited, overwriting any claim from the browser", async () => {
+    expect(askHeader(await call("/api/ask", { method: "POST" }))).toBe("none");
+    expect(askHeader(await call("/api/ask", { method: "POST", claim: "ok" }))).toBe("none");
+    expect(askHeader(await call("/api/ask", { method: "POST", cookie: "invite=abc" }))).toBe("ok");
+    expect(askHeader(await call("/api/ask?invite=abc", { method: "POST" }))).toBe("ok");
+  });
+
+  it("keeps other APIs behind a plain-text 404 without an invite", async () => {
+    for (const res of [await call("/api/version"), await call("/api", { accept: "text/html" })]) {
       expect(res.status).toBe(404);
       expect(res.headers.get("content-type")).toBe("text/plain");
       expect(await res.text()).toBe("Not found.");
     }
+    expect(passes(await call("/api/version", { cookie: "invite=abc" }))).toBe(true);
+  });
+
+  it("saves a valid link token in the cookie without redirecting, so the code stays in the address bar", async () => {
+    const res = await call("/?invite=abc", { accept: "text/html" });
+    expect(passes(res)).toBe(true);
+    expect(res.cookies.get("invite")?.value).toBe("abc");
+    const bad = await call("/?invite=nope", { accept: "text/html" });
+    expect(passes(bad)).toBe(true);
+    expect(bad.cookies.get("invite")).toBeUndefined();
   });
 });

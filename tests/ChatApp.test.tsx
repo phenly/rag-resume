@@ -41,17 +41,17 @@ afterEach(() => vi.unstubAllGlobals());
 describe("ChatApp", () => {
   it("shows the top bar title and a Menu button", () => {
     render(<ChatApp {...props} />);
-    expect(screen.getByRole("heading", { name: "CV-AI · Ask about Jordan Example" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "AI-CV · Ask about Jordan Example" })).toBeInTheDocument();
     const button = screen.getByRole("button", { name: "Menu" });
     expect(document.getElementById(button.getAttribute("aria-controls")!)).toBeInTheDocument();
   });
 
-  it("top bar: one h1 with a CV-AI wordmark, and a Menu button drawn as an icon, not a glyph", () => {
+  it("top bar: one h1 with a AI-CV wordmark, and a Menu button drawn as an icon, not a glyph", () => {
     render(<ChatApp {...props} />);
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
-    expect(headings[0].textContent).toBe("CV-AI · Ask about Jordan Example");
-    expect(within(headings[0]).getByText("CV-AI")).toBeInTheDocument();
+    expect(headings[0].textContent).toBe("AI-CV · Ask about Jordan Example");
+    expect(within(headings[0]).getByText("AI-CV")).toBeInTheDocument();
     expect(within(headings[0]).getByText("Ask about Jordan Example")).toBeInTheDocument();
     const button = screen.getByRole("button", { name: "Menu" });
     expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
@@ -62,7 +62,7 @@ describe("ChatApp", () => {
     render(<ChatApp {...props} />);
     const menu = screen.getByRole("complementary", { name: "Menu" });
     const order = Array.from(menu.querySelectorAll("a, button, hr")).map((el) => el.tagName === "HR" ? "—" : el.textContent);
-    expect(order).toEqual(["About Jordan", "How CV-AI Works", "—", "Try asking (2)", "Try to break it (1)", "—", "Clear chat", "—", "CV-AI", "PixelBytes"]);
+    expect(order).toEqual(["About Jordan", "How AI-CV Works", "—", "Try asking (2)", "Try to break it (1)", "—", "Clear chat", "—", "AI-CV", "PixelBytes"]);
   });
 
   it("first screen: shows the name under the photo, then the blurb", () => {
@@ -146,13 +146,13 @@ describe("ChatApp", () => {
     expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("menu items, in order: About <first name>, How CV-AI Works, Try asking, Try to break it, Clear chat, then the Style toggle", () => {
+  it("menu items, in order: About <first name>, How AI-CV Works, Try asking, Try to break it, Clear chat, then the Style toggle", () => {
     render(<ChatApp {...props} />);
     const menu = screen.getByRole("complementary", { name: "Menu" });
     expect(within(menu).getByRole("link", { name: "About Jordan" })).toHaveAttribute("href", "/about");
-    expect(within(menu).getByRole("link", { name: "How CV-AI Works" })).toHaveAttribute("href", "/how-it-works");
+    expect(within(menu).getByRole("link", { name: "How AI-CV Works" })).toHaveAttribute("href", "/how-it-works");
     const items = Array.from(menu.querySelectorAll("a, button")).map((el) => el.textContent);
-    expect(items).toEqual(["About Jordan", "How CV-AI Works", "Try asking (2)", "Try to break it (1)", "Clear chat", "CV-AI", "PixelBytes"]);
+    expect(items).toEqual(["About Jordan", "How AI-CV Works", "Try asking (2)", "Try to break it (1)", "Clear chat", "AI-CV", "PixelBytes"]);
     expect(within(menu).queryByText("Engineering leader")).toBeNull();
   });
 
@@ -161,7 +161,7 @@ describe("ChatApp", () => {
     const menu = screen.getByRole("complementary", { name: "Menu" });
     const items = [
       within(menu).getByRole("link", { name: "About Jordan" }),
-      within(menu).getByRole("link", { name: "How CV-AI Works" }),
+      within(menu).getByRole("link", { name: "How AI-CV Works" }),
       within(menu).getByRole("button", { name: "Try asking (2)" }),
       within(menu).getByRole("button", { name: "Try to break it (1)" }),
       within(menu).getByRole("button", { name: "Clear chat" }),

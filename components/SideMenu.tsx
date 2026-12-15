@@ -70,7 +70,7 @@ export function SideMenu({ open, pinned, onClose, onClear, clearDisabled, candid
           <button ref={closeRef} type="button" className={styles.close} aria-label="Close menu" onClick={onClose}>×</button>
         )}
         <Link href="/about" className={menuItem.item} onClick={() => { if (!pinned) onClose(); }}>About {firstName}</Link>
-        <Link href="/how-it-works" className={menuItem.item} onClick={() => { if (!pinned) onClose(); }}>How CV-AI Works</Link>
+        <Link href="/how-it-works" className={menuItem.item} onClick={() => { if (!pinned) onClose(); }}>How AI-CV Works</Link>
         <hr className={styles.rule} />
         <TryAskingQuestions questions={starterQuestions} disabled={pickDisabled} onPick={onPick} />
         <BreakItQuestions breakItQuestions={breakItQuestions} disabled={pickDisabled} onPick={onPick} />

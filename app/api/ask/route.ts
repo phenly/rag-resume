@@ -7,6 +7,7 @@ import { buildSystemPrompt, buildRagSystemPrompt, buildWideSystemPrompt } from "
 import { ConfigError, readAskConfig, streamAnswer } from "@/lib/claude";
 import { encodeEvent, MAX_QUESTION_CHARS, type AskEvent } from "@/lib/events";
 import { historySecret, parseHistory, signTurn } from "@/lib/history";
+import { INVITE_HEADER, inviteNeededAnswer } from "@/lib/invite";
 
 import { configuredApproach, configuredStrategy, type RetrievalStrategy } from "@/lib/retrieval/load";
 import { prepareProductionRagPipeline, createWholeFallbackGuard, generatorContextLimit, UNAVAILABLE_ANSWER } from "@/lib/retrieval/production";
@@ -132,9 +133,23 @@ function warnNoSecretOnce() {
 
 const json = (status: number, error: string) => Response.json({ error }, { status });
 
+async function inviteNeeded(): Promise<Response> {
+  let corpus: Corpus | null = null;
+  try {
+    corpus = await getCorpus();
+  } catch (err) {
+    logServerError("[ask] corpus error (invite message)", err);
+  }
+  const body = encodeEvent({ type: "text", text: inviteNeededAnswer(corpus) }) + encodeEvent({ type: "done", status: "complete" });
+  return new Response(body, {
+    headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
 export async function POST(request: Request): Promise<Response> {
   const blocked = guardLocalRequest(request, { requireJson: true });
   if (blocked) return blocked;
+  if (request.headers.get(INVITE_HEADER) === "none") return inviteNeeded();
   let question: unknown;
   let rawHistory: unknown;
   try {

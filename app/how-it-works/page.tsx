@@ -8,7 +8,7 @@ import { loadProfileView } from "@/lib/profile-view";
 import { configuredApproach, configuredStrategy } from "@/lib/retrieval/load";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = { title: "How CV-AI works" };
+export const metadata: Metadata = { title: "How AI-CV works" };
 
 /** Reads the profile for the builder's note. A failed load shows the generic opening instead of breaking the page. */
 async function Opening({ intro }: { intro: string }) {

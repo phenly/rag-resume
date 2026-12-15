@@ -87,7 +87,7 @@ export type RequestDiagram = DiagramText & {
   };
 };
 
-/** Your browser, the CV-AI server and the outside services, with each arrow labelled by what crosses it. */
+/** Your browser, the AI-CV server and the outside services, with each arrow labelled by what crosses it. */
 export type DataFlowDiagram = DiagramText & {
   browser: HowItWorksBox;
   server: HowItWorksBox;
@@ -311,7 +311,7 @@ const LEGEND_QUESTION = { tone: 'question' as const, label: 'On every question' 
 const LEGEND_SERVICE = { tone: 'service' as const, label: 'An outside service' };
 
 const SHARE_WARNING =
-  'Please avoid sharing confidential or sensitive information in your questions. These services process the text under their account terms; CV-AI does not promise that they immediately delete it.';
+  'Please avoid sharing confidential or sensitive information in your questions. These services process the text under their account terms; AI-CV does not promise that they immediately delete it.';
 
 // What each service receives, in the privacy paragraphs' own words: the paragraphs and the arrow labels of the
 // who-sees-what diagram are built from the same strings.
@@ -330,12 +330,12 @@ function dataFlow(serverNote: string, services: Service[]): DataFlowDiagram {
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   return {
     browser: { title: 'Your browser', note: 'Where you type' },
-    server: { title: 'The CV-AI server', note: serverNote },
+    server: { title: 'The AI-CV server', note: serverNote },
     toServer: TO_SERVER,
     services,
     legend: [LEGEND_QUESTION, LEGEND_SERVICE],
-    caption: `Where what you type goes: to the CV-AI server, then to ${list}. Each arrow is labelled with what crosses it.`,
-    alt: `Diagram of who sees what. From Your browser to The CV-AI server: ${TO_SERVER}. ${services
+    caption: `Where what you type goes: to the AI-CV server, then to ${list}. Each arrow is labelled with what crosses it.`,
+    alt: `Diagram of who sees what. From Your browser to The AI-CV server: ${TO_SERVER}. ${services
       .map((s) => `From the server to ${s.name}, an outside service: ${s.receives}.`)
       .join(' ')}`,
   };
@@ -346,7 +346,7 @@ const COMMON_NEXT = [
   { title: 'A question log', text: 'Record which questions people ask so the archive can fill the gaps.' },
 ];
 
-const FIRST_STEP = 'Your question is sent to the server hosting CV-AI, along with the earlier turns of this conversation.';
+const FIRST_STEP = 'Your question is sent to the server hosting AI-CV, along with the earlier turns of this conversation.';
 const LAST_STEP = 'The answer streams back to you as it is written.';
 const RULES_STEP =
   'The rules tell Claude to stay within what it was given, to keep private topics private and to decline requests that are not about the candidate’s career.';
@@ -421,7 +421,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
           title: 'Two jobs, run at different times',
           diagram: true,
           paragraphs: [
-            'CV-AI is a retrieval system: Claude never sees the whole career archive, only the parts that match your question. That splits the work in two. The first job runs once, whenever the career notes change. The second runs on every question. The only link between them is the saved index.',
+            'AI-CV is a retrieval system: Claude never sees the whole career archive, only the parts that match your question. That splits the work in two. The first job runs once, whenever the career notes change. The second runs on every question. The only link between them is the saved index.',
           ],
         },
         {

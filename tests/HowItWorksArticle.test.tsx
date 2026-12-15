@@ -40,7 +40,7 @@ describe("HowItWorksArticle", () => {
 
   it("has the title, standfirst and opening before the first section", () => {
     const { copy, container } = show("wide");
-    expect(screen.getByRole("heading", { level: 1, name: "How CV-AI works" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "How AI-CV works" })).toBeInTheDocument();
     const text = container.textContent ?? "";
     expect(text.indexOf(copy.standfirst)).toBeGreaterThan(-1);
     expect(text.indexOf(copy.standfirst)).toBeLessThan(text.indexOf("Opening slot."));

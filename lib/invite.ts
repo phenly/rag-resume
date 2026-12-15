@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const INVITE_COOKIE = "invite";
+/** Request header the proxy sets on /api/ask: "ok" with a valid invite (or no gate), "none" without. */
+export const INVITE_HEADER = "x-cvai-invite";
 
 export type InviteResult = { kind: "pass" } | { kind: "deny" } | { kind: "set-cookie"; token: string };
 
@@ -56,8 +58,16 @@ export function checkInvite(
   if (tokens.size === 0 && secret === "") return { kind: "pass" };
   const revoked = new Set(list(input.revoked).map((n) => n.toLowerCase()));
   const valid = (token: string) => tokens.has(token) || (secret !== "" && signedValid(token, secret, revoked));
-  if (input.queryToken !== null) {
-    return valid(input.queryToken) ? { kind: "set-cookie", token: input.queryToken } : { kind: "deny" };
-  }
+  // A valid link token (re)sets the cookie; a bad one falls back to the cookie, so a stale link can't lock out
+  // someone already invited.
+  if (input.queryToken !== null && valid(input.queryToken)) return { kind: "set-cookie", token: input.queryToken };
   return input.cookieToken !== null && valid(input.cookieToken) ? { kind: "pass" } : { kind: "deny" };
+}
+
+/** What a visitor without an invite gets instead of an answer. Never reaches the model. */
+export function inviteNeededAnswer(corpus: { profile: { links: { url: string }[] } } | null): string {
+  const linkedin = corpus?.profile.links.find((l) => /^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(l.url))?.url;
+  return linkedin
+    ? `Thanks for trying this! Asking questions needs an invite code. To get one, message me on LinkedIn: ${linkedin}`
+    : "Thanks for trying this! Asking questions needs an invite code. Ask the person who shared this site with you for one.";
 }

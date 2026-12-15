@@ -42,12 +42,12 @@ describe("site look", () => {
     render(<SkinToggle />);
     const group = screen.getByRole("group", { name: "Site style" });
     expect(group).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "CV-AI" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "AI-CV" })).toHaveAttribute("aria-pressed", "true");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "PixelBytes" })); });
     expect(document.documentElement.dataset.skin).toBe("pixelbytes");
     expect(localStorage.getItem(SKIN_STORAGE_KEY)).toBe("pixelbytes");
     expect(screen.getByRole("button", { name: "PixelBytes" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "CV-AI" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "AI-CV" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("the PixelBytes block overrides every colour and font token the default look defines", () => {

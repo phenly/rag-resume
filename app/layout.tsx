@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Inter, Newsreader, Space_Grotesk } from "next/font/google";
 import { ChatProvider } from "@/components/ChatProvider";
+import { InviteUrlKeeper } from "@/components/InviteUrlKeeper";
 import { defaultSkin, SKIN_BOOT_SCRIPT } from "@/lib/skin";
 import "./theme.css";
 
@@ -13,7 +14,8 @@ const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], display: "swap", preloa
 const plexSans = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], display: "swap", preload: false, variable: "--font-plex-sans" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], display: "swap", preload: false, variable: "--font-plex-mono" });
 
-export const metadata: Metadata = { title: "Ask about this candidate" };
+// The favicon is the profile photo (no photo: the browser shows its default icon).
+export const metadata: Metadata = { title: "Ask about this candidate", icons: { icon: "/api/photo" } };
 
 // The page title ("Ask about <name>") comes from the profile, so app/page.tsx
 // renders it as a <title> once the corpus is read. Cache Components forbids
@@ -34,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: SKIN_BOOT_SCRIPT }} />
       </head>
       <body>
+        <InviteUrlKeeper />
         <ChatProvider>{children}</ChatProvider>
       </body>
     </html>

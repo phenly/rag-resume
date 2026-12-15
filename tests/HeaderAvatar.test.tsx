@@ -55,7 +55,7 @@ describe("header avatar", () => {
     ask("First?");
     await waitFor(() => expect(headerAvatar()).not.toBeNull());
     // Decorative: the heading text is unchanged.
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("CV-AI · Ask about Jordan Example");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("AI-CV · Ask about Jordan Example");
   });
 
   it("glides from the first-screen photo once, with a transform-only animation", async () => {

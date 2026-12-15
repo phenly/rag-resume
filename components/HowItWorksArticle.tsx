@@ -56,7 +56,7 @@ export function HowItWorksArticle({ copy, opening }: { copy: HowItWorksCopy; ope
   return (
     <article className={styles.card}>
       <header>
-        <h1 className={styles.title}>How CV-AI works</h1>
+        <h1 className={styles.title}>How AI-CV works</h1>
         <p className={styles.standfirst}>{copy.standfirst}</p>
       </header>
       {opening}

@@ -135,7 +135,7 @@
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --shadow-card: 0 0 0 1px var(--color-border), 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 36px rgb(0 0 0 / 0.35);
 }
-/* The pixelbytes.net brand gradient on the CV-AI wordmark. */
+/* The pixelbytes.net brand gradient on the AI-CV wordmark. */
 :root[data-skin="pixelbytes"] [data-wordmark] {
   background: linear-gradient(102deg, #2f7fd6 0%, #00eed0 100%);
   -webkit-background-clip: text;

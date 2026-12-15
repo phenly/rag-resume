@@ -12,7 +12,7 @@ function Hop({ label }: { label: string }) {
   );
 }
 
-/** Your browser, the CV-AI server, then one arrow to each outside service. */
+/** Your browser, the AI-CV server, then one arrow to each outside service. */
 export function DataFlowDiagram({ copy }: { copy: DataFlowCopy }) {
   return (
     <div className={styles.dataFlow}>

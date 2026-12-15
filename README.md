@@ -132,7 +132,7 @@ Run against the fictional sample corpus or set `CORPUS_DIR` to your private corp
 
 ```bash
 npm run eval -- --help
-CORPUS_DIR=sample-corpus npm run eval -- --cases eval/sample-cases.json --out /tmp/cv-ai-evals
+CORPUS_DIR=sample-corpus npm run eval -- --cases eval/sample-cases.json --out /tmp/ai-cv-evals
 npm run eval -- --cases /private/path/cases.json --out /private/path/evals --approach both --only G1,L1 --concurrency 3
 ```
 
