@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Push production env vars to the linked Vercel project. Reads ANTHROPIC_API_KEY, RAG_MODEL and
 # RAG_EFFORT from .env.local; creates HISTORY_SECRET, INVITE_SECRET and a fixed invite token per name in .env.deploy
-# (gitignored). Prefer signed invites (npx tsx scripts/invite.ts <name>): they need no env change or redeploy.
-# INVITE_REVOKED=name,name in .env.deploy turns off those people's signed invites (pushed here; needs a redeploy).
+# (gitignored). Prefer signed invites (npx tsx scripts/invite.ts): they need no env change or redeploy.
+# INVITE_REVOKED=id,id in .env.deploy turns off those signed invites (pushed here; needs a redeploy).
 # The answering approach comes from .env.deploy: CVAI_APPROACH=whole|rag (default whole) and, for rag,
 # CVAI_RETRIEVAL_STRATEGY=jev|wide. rag also pushes VOYAGE_API_KEY and RAG_GENERATOR_CONTEXT_TOKENS from .env.local.
 # CVAI_SKIN=cvai|pixelbytes in .env.deploy sets the default look (default cvai); visitors can still switch.

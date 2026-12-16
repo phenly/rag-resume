@@ -33,9 +33,9 @@ Settings in `.env.local`:
 | `RAG_EFFORT` | `medium` | `low`, `medium`, `high`, `xhigh`, or `max` |
 | `RAG_MAX_TOKENS` | `2500` | Combined reasoning/output token allowance; accepts safe integers of at least `256`. Unset, nonnumeric, fractional, unsafe, or smaller values use `2500`. |
 | `HISTORY_SECRET` | (random per process) | Key that signs answers so the server can trust the conversation history the browser sends back. Set it in production (`scripts/vercel-env.sh` does); unset, a restart expires open conversations. |
-| `INVITE_SECRET` | (none) | Key for signed per-person invite links. `npx tsx scripts/invite.ts <name>` prints a link from the copy in `.env.deploy`, with no env change or redeploy. Changing the key turns off every signed invite. |
+| `INVITE_SECRET` | (none) | Key for signed per-person invite links. `npx tsx scripts/invite.ts` prints a link with a random id (no name in the URL) from the copy in `.env.deploy`, with no env change or redeploy. Keep your own note of who each id is for. Changing the key turns off every signed invite. |
 | `INVITE_TOKENS` | (none) | Comma-separated fixed invite codes. Adding one needs an env change and a redeploy. With this and `INVITE_SECRET` both unset, the invite gate is off. |
-| `INVITE_REVOKED` | (none) | Comma-separated names whose signed invites no longer work. Takes effect on the next deploy. |
+| `INVITE_REVOKED` | (none) | Comma-separated invite ids whose signed invites no longer work. Takes effect on the next deploy. |
 
 ## Use your own corpus
 
