@@ -2,6 +2,7 @@ import Markdown from "react-markdown";
 import { splitBasedOn } from "@/lib/answer-format";
 import type { StreamFailure } from "@/lib/events";
 import styles from "./AnswerCard.module.css";
+import invitation from "./InvitationLink.module.css";
 
 export type AnswerState =
   | { status: "streaming" | "complete" | "incomplete" | "refused" }
@@ -41,7 +42,7 @@ export function AnswerCard({ text, state, firstName, onRetry, retryDisabled }: {
           {state.linkedinUrl ? (
             <>
               <p>Asking questions needs an invitation link. Message me on LinkedIn and I’ll send you one.</p>
-              <a className={styles.inviteLink} href={state.linkedinUrl} target="_blank" rel="noopener noreferrer">
+              <a className={invitation.link} href={state.linkedinUrl} target="_blank" rel="noopener noreferrer">
                 Message {firstName} on LinkedIn
               </a>
             </>

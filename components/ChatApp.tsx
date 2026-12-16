@@ -20,6 +20,7 @@ type Props = {
   tagline?: string;
   proofPoints?: string[];
   preview?: boolean;
+  linkedinUrl?: string;
 };
 
 /** Uses the layout's ChatProvider when there is one; otherwise (tests, standalone use) brings its own. */
@@ -33,7 +34,7 @@ export function ChatApp(props: Props) {
   );
 }
 
-function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl, blurb, tagline, proofPoints, preview }: Props) {
+function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl, blurb, tagline, proofPoints, preview, linkedinUrl }: Props) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const subscribeToViewport = useCallback((onChange: () => void) => {
     const media = window.matchMedia(DESKTOP_QUERY);
@@ -53,7 +54,7 @@ function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl
   const auto = viewport === null;
   const pinned = viewport ?? true;
   const [menu, setMenu] = useState({ pinned, open: pinned });
-  const { setInput, busy, clear, cards } = useChat();
+  const { input, setInput, busy, clear, cards } = useChat();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // Set by AskPanel just before the first question replaces the first screen.
   const heroRect = useRef<DOMRect | null>(null);
@@ -104,7 +105,7 @@ function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl
         </button>
         {/* One h1 whose text still reads "AI-CV · Ask about <name>"; the dot is replaced visually by a rule. */}
         <h1 className={styles.title}>
-          <span className={styles.wordmark} data-wordmark="">AI-CV</span>{" "}
+          <span className={styles.wordmark}>AI-CV</span>{" "}
           <span className="sr-only">·</span>{" "}
           <span className={styles.divider} aria-hidden="true" />
           <span className={styles.subtitle}>Ask about {candidateName}</span>
@@ -118,7 +119,7 @@ function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl
           onClose={closeMenu}
           auto={auto}
           onClear={clear}
-          clearDisabled={busy}
+          clearDisabled={busy || (!input && cards.length === 0)}
           candidateName={candidateName}
           starterQuestions={starterQuestions}
           breakItQuestions={breakItQuestions}
@@ -136,6 +137,7 @@ function ChatShell({ breakItQuestions, starterQuestions, candidateName, photoUrl
             tagline={tagline}
             proofPoints={proofPoints}
             preview={preview}
+            linkedinUrl={linkedinUrl}
             starterQuestions={starterQuestions}
             onPick={fill}
             inputRef={inputRef}

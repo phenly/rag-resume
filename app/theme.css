@@ -9,9 +9,6 @@
   --color-accent-hover: #0d4244;
   --color-accent-soft: #e2eeea;
   --color-on-accent: #ffffff;
-  /* Second diagram tone, small emphasis only. Dark enough for 4.5:1 as text on --color-warm-soft and the page. */
-  --color-warm: #935516;
-  --color-warm-soft: #f6ead8;
   --color-error: #a63a1e;
   --color-error-soft: #fbeee9;
   --color-disabled: #c9c3b6;
@@ -22,19 +19,19 @@
   --font-serif: var(--font-newsreader), "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --font-size-base: 16px;
-  --font-size-small: 13.5px;
-  --font-size-title: 22px;
+  --font-size-display: 30px;
+  --line-height-display: 36px;
   --font-size-heading: 20px;
-  /* The name on the About profile card. */
-  --font-size-profile-name: 30px;
-  /* Serif display sizes; the phone values are swapped in by the media query below. */
-  --font-size-page-title: 34px;
-  --font-size-pitch: 24px;
-  --font-size-label: 11.5px;
-  --letter-spacing-label: 0.08em;
-  --line-height: 1.55;
-  --line-height-display: 1.2;
+  --line-height-heading: 26px;
+  --font-size-lead: 18px;
+  --line-height-lead: 27px;
+  --font-size-base: 16px;
+  --line-height-base: 24px;
+  --font-size-support: 14px;
+  --line-height-support: 20px;
+  --font-size-label: 12px;
+  --line-height-label: 16px;
+  --letter-spacing-label: 0.06em;
   --measure-article: 68ch;
 
   --radius-card: 14px;
@@ -59,15 +56,10 @@
   --layout-sidebar-width: 320px;
   /* Mobile breakpoint is 768px; media queries cannot use variables, so it is a literal there. */
   --layout-article-width: 820px;
-  --avatar-font-size: 34px;
   --avatar-border-width: 3px;
   --spinner-size: 16px;
   --spinner-border-width: 2px;
   --spinner-duration: 0.8s;
-  --font-size-diagram-note: 12px;
-  --line-height-tight: 1.35;
-  /* How it Works: the standfirst and the builder's note text, and the note's photo. */
-  --font-size-lead: 18px;
   --note-photo-size: 44px;
   /* Diagrams (components/diagrams). The arrow width includes its gap on both sides. */
   --diagram-stroke: 1.5px;
@@ -84,12 +76,10 @@
   --diagram-arrowhead-box: 12px;
   --textarea-min-height: 64px;
   --textarea-max-height: 160px;
-  --sidebar-inset: 2px;
+  --sidebar-inset: calc(var(--focus-ring-width) + var(--focus-ring-offset));
   --tap-target-min: 32px;
   --chip-padding-y: 2px;
   --chip-padding-x: var(--space-3);
-  --font-size-chip: 13px;
-  --font-size-note: 12.5px;
   --menu-button-size: 36px;
   --menu-icon-size: 18px;
   --menu-icon-stroke: 1.5px;
@@ -99,14 +89,6 @@
   --bubble-answer-max: 85%;
   --avatar-size: 112px;
   --header-avatar-size: 32px;
-  /* Top-level side-menu items (links, disclosure toggles, Clear chat) share one look. */
-  --menu-item-font-size: var(--font-size-base);
-  --menu-item-font-weight: 500;
-  --menu-item-line-height: var(--line-height-tight);
-  --menu-item-padding: var(--space-2) var(--space-3);
-  --menu-item-color: var(--color-text);
-  --menu-item-hover-background: var(--color-accent-soft);
-  --menu-item-gap: var(--space-1);
 }
 
 /* PixelBytes look: the pixelbytes.net dark palette and fonts on the same layout. Chosen by CVAI_SKIN
@@ -123,8 +105,6 @@
   --color-accent-hover: #5ff5e2;
   --color-accent-soft: #0d2a30;
   --color-on-accent: #0a0e15;
-  --color-warm: #4e9be6;
-  --color-warm-soft: #16212f;
   --color-error: #ff8a7a;
   --color-error-soft: #2a1618;
   --color-disabled: #2c3d57;
@@ -134,14 +114,6 @@
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --shadow-card: 0 0 0 1px var(--color-border), 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 36px rgb(0 0 0 / 0.35);
 }
-/* The pixelbytes.net brand gradient on the AI-CV wordmark. */
-:root[data-skin="pixelbytes"] [data-wordmark] {
-  background: linear-gradient(102deg, #2f7fd6 0%, #00eed0 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 *, *::before, *::after { box-sizing: border-box; }
 
 html, body {
@@ -150,13 +122,11 @@ html, body {
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--font-size-base);
-  line-height: var(--line-height);
+  line-height: var(--line-height-base);
 }
 
 @media (max-width: 768px) {
   :root {
-    --font-size-page-title: 28px;
-    --font-size-pitch: 20px;
     --bubble-user-max: 90%;
     --bubble-answer-max: 100%;
   }
@@ -164,6 +134,8 @@ html, body {
 
 a { color: var(--color-accent); }
 a:hover { color: var(--color-accent-hover); }
+
+strong { font-weight: 600; }
 
 :focus-visible { outline: var(--focus-ring-width) solid var(--color-accent); outline-offset: var(--focus-ring-offset); }
 

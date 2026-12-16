@@ -1,9 +1,9 @@
-.toggle { display: flex; align-items: center; gap: var(--space-1); padding: var(--menu-item-padding); }
-.label { margin-right: auto; font-size: var(--menu-item-font-size); font-weight: var(--menu-item-font-weight); color: var(--color-muted); }
-.option { min-height: var(--tap-target-min); padding: var(--chip-padding-y) var(--chip-padding-x); font: inherit; font-size: var(--font-size-chip); color: var(--color-text); background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-chip); cursor: pointer; transition: background-color var(--motion-hover), border-color var(--motion-hover); }
+.toggle { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-3) 0; border-top: 1px solid var(--color-border); }
+.label { font-family: var(--font-mono); font-size: var(--font-size-label); line-height: var(--line-height-label); font-weight: 500; letter-spacing: var(--letter-spacing-label); text-transform: uppercase; color: var(--color-muted); }
+.options { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.option { min-height: 36px; padding: var(--chip-padding-y) 10px; font: inherit; font-size: var(--font-size-support); line-height: var(--line-height-support); color: var(--color-text); background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-chip); cursor: pointer; transition: background-color var(--motion-hover), border-color var(--motion-hover); }
 .option:hover { border-color: var(--color-accent); }
 .option[aria-pressed="true"] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 @media (width <= 768px) {
-  .toggle { padding-inline: 0; }
-  .option { padding-inline: 6px; white-space: nowrap; }
+  .toggle { flex-direction: column; align-items: flex-start; }
 }

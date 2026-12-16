@@ -34,17 +34,19 @@ export function SkinToggle() {
   return (
     <div className={styles.toggle} role="group" aria-label="Site style">
       <span className={styles.label} aria-hidden="true">Style</span>
-      {(Object.keys(LABELS) as Skin[]).map((option) => (
-        <button
-          key={option}
-          type="button"
-          className={styles.option}
-          aria-pressed={skin === option}
-          onClick={() => applySkin(option)}
-        >
-          {LABELS[option]}
-        </button>
-      ))}
+      <div className={styles.options}>
+        {(Object.keys(LABELS) as Skin[]).map((option) => (
+          <button
+            key={option}
+            type="button"
+            className={styles.option}
+            aria-pressed={skin === option}
+            onClick={() => applySkin(option)}
+          >
+            {LABELS[option]}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

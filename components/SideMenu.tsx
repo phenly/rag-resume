@@ -5,7 +5,6 @@ import Link from "next/link";
 import { BreakItQuestions, TryAskingQuestions } from "./ExampleQuestions";
 import { SkinToggle } from "./SkinToggle";
 import styles from "./SideMenu.module.css";
-import menuItem from "./MenuItem.module.css";
 
 type Props = {
   open: boolean;
@@ -69,23 +68,29 @@ export function SideMenu({ open, pinned, onClose, onClear, clearDisabled, candid
         {!pinned && (
           <button ref={closeRef} type="button" className={styles.close} aria-label="Close menu" onClick={onClose}>×</button>
         )}
-        <Link href="/about" className={menuItem.item} onClick={() => { if (!pinned) onClose(); }}>About {firstName}</Link>
-        <Link href="/how-it-works" className={menuItem.item} onClick={() => { if (!pinned) onClose(); }}>How AI-CV Works</Link>
-        <hr className={styles.rule} />
-        <TryAskingQuestions questions={starterQuestions} disabled={pickDisabled} onPick={onPick} />
-        <BreakItQuestions breakItQuestions={breakItQuestions} disabled={pickDisabled} onPick={onPick} />
-        <hr className={styles.rule} />
+        <nav className={styles.nav}>
+          <Link href="/about" onClick={() => { if (!pinned) onClose(); }}>About {firstName}</Link>
+          <Link href="/how-it-works" onClick={() => { if (!pinned) onClose(); }}>How AI-CV Works</Link>
+        </nav>
+        {(starterQuestions.length > 0 || breakItQuestions.length > 0) && (
+          <div className={styles.questions} role="group" aria-labelledby="suggested-questions-label">
+            <p className={styles.label} id="suggested-questions-label">Suggested questions</p>
+            <TryAskingQuestions questions={starterQuestions} disabled={pickDisabled} onPick={onPick} />
+            <BreakItQuestions breakItQuestions={breakItQuestions} disabled={pickDisabled} onPick={onPick} />
+          </div>
+        )}
         <button
           type="button"
-          className={menuItem.item}
+          className={styles.clear}
           disabled={clearDisabled}
           onClick={() => {
             onClear();
             if (!pinned) onClose();
           }}
         >Clear chat</button>
-        <hr className={styles.rule} />
-        <SkinToggle />
+        <div className={styles.footer}>
+          <SkinToggle />
+        </div>
       </aside>
     </>
   );

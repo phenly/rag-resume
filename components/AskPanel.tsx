@@ -7,6 +7,7 @@ import { AnswerCard } from "./AnswerCard";
 import { useChat } from "./ChatProvider";
 import { firstName } from "@/lib/first-name";
 import styles from "./AskPanel.module.css";
+import invitation from "./InvitationLink.module.css";
 
 const NEAR_BOTTOM_PX = 80;
 
@@ -17,6 +18,7 @@ type AskPanelProps = {
   tagline?: string;
   proofPoints?: string[];
   preview?: boolean;
+  linkedinUrl?: string;
   starterQuestions: string[];
   onPick: (q: string) => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -25,7 +27,7 @@ type AskPanelProps = {
 };
 
 // The conversation lives in ChatProvider (mounted in the root layout) so it survives navigation.
-export function AskPanel({ candidateName, photoUrl, blurb, tagline, proofPoints, preview, starterQuestions, onPick, inputRef, onFirstAsk }: AskPanelProps) {
+export function AskPanel({ candidateName, photoUrl, blurb, tagline, proofPoints, preview, linkedinUrl, starterQuestions, onPick, inputRef, onFirstAsk }: AskPanelProps) {
   const { cards, announce, input, setInput: onInputChange, busy, submit: send, retry } = useChat();
   const listRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
@@ -94,7 +96,14 @@ export function AskPanel({ candidateName, photoUrl, blurb, tagline, proofPoints,
       >
         {/* Screen-reader only: the placeholder already says what to ask; the box keeps its accessible name. */}
         <label htmlFor="question" className="sr-only">Ask about {candidateName}</label>
-        {preview && <p className={styles.preview}>You’re viewing a preview. Asking questions needs an invitation link from {firstName(candidateName)}.</p>}
+        {preview && (
+          <div className={styles.preview}>
+            <p>You’re viewing a preview. Asking questions needs an invitation link from {firstName(candidateName)}.</p>
+            {linkedinUrl && (
+              <a className={invitation.link} href={linkedinUrl} target="_blank" rel="noopener noreferrer">Request an invitation</a>
+            )}
+          </div>
+        )}
         <div className={styles.composer} data-composer="">
           <textarea
             id="question"

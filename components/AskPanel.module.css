@@ -5,9 +5,11 @@
 .answers:focus-visible { outline-offset: calc(var(--focus-ring-width) * -1); }
 .userBubble { align-self: flex-end; max-width: var(--bubble-user-max); min-width: 0; padding: var(--space-3) var(--space-4); background: var(--color-accent); color: var(--color-on-accent); border-radius: var(--radius-bubble); border-bottom-right-radius: var(--radius-bubble-tail); overflow-wrap: anywhere; animation: enter var(--motion-enter) ease-out; }
 .userText { margin: 0; white-space: pre-wrap; }
+:global([data-skin="pixelbytes"]) .userBubble { background: var(--color-accent-soft); color: var(--color-text); }
 .announcer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .form { display: flex; flex-direction: column; flex: 0 0 auto; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); }
-.preview { margin: 0; color: var(--color-muted); font-size: var(--font-size-small); }
+.preview { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.preview p { flex: 1 1 20rem; margin: 0; color: var(--color-muted); font-size: var(--font-size-support); line-height: var(--line-height-support); }
 /* One container holds the question box and Ask; it carries the focus ring for the box. */
 .composer { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2); background: var(--color-card); border: 1px solid var(--color-control-border); border-radius: var(--radius-input); transition: border-color var(--motion-hover); }
 .composer:focus-within { outline: var(--focus-ring-width) solid var(--color-accent); outline-offset: var(--focus-ring-offset); }

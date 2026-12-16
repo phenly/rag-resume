@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { headers } from "next/headers";
-import { INVITE_HEADER } from "@/lib/invite";
+import { INVITE_HEADER, inviteLinkedInUrl } from "@/lib/invite";
 import { loadProfileView } from "@/lib/profile-view";
 import { ChatApp } from "@/components/ChatApp";
 import styles from "./page.module.css";
@@ -26,6 +26,7 @@ async function Profile() {
         tagline={profile.tagline}
         proofPoints={profile.proofPoints}
         preview={preview}
+        linkedinUrl={preview ? inviteLinkedInUrl(profile.links) : undefined}
       />
     </>
   );

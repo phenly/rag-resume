@@ -58,11 +58,14 @@ describe("ChatApp", () => {
     expect(button.textContent).toBe("");
   });
 
-  it("side menu: separators after the navigation links, before Clear chat and before the Style toggle", () => {
+  it("groups navigation, suggested questions and the Style footer without separator elements", () => {
     render(<ChatApp {...props} />);
     const menu = screen.getByRole("complementary", { name: "Menu" });
-    const order = Array.from(menu.querySelectorAll("a, button, hr")).map((el) => el.tagName === "HR" ? "—" : el.textContent);
-    expect(order).toEqual(["About Jordan", "How AI-CV Works", "—", "Try asking (2)", "Try to break it (1)", "—", "Clear chat", "—", "Paper (Light)", "Digital (Dark)"]);
+    expect(within(menu).getByRole("navigation")).toHaveTextContent("About JordanHow AI-CV Works");
+    const suggestions = within(menu).getByRole("group", { name: "Suggested questions" });
+    expect(within(suggestions).getAllByRole("button")).toHaveLength(2);
+    expect(menu.querySelector("hr")).toBeNull();
+    expect(menu.lastElementChild).toContainElement(within(menu).getByRole("group", { name: "Site style" }));
   });
 
   it("first screen: shows the name under the photo, then the blurb", () => {
@@ -156,23 +159,6 @@ describe("ChatApp", () => {
     expect(within(menu).queryByText("Engineering leader")).toBeNull();
   });
 
-  it("all five top-level menu items share one item style; nested question chips do not", () => {
-    render(<ChatApp {...props} />);
-    const menu = screen.getByRole("complementary", { name: "Menu" });
-    const items = [
-      within(menu).getByRole("link", { name: "About Jordan" }),
-      within(menu).getByRole("link", { name: "How AI-CV Works" }),
-      within(menu).getByRole("button", { name: "Try asking (2)" }),
-      within(menu).getByRole("button", { name: "Try to break it (1)" }),
-      within(menu).getByRole("button", { name: "Clear chat" }),
-    ];
-    const shared = [...items[0].classList].filter((c) => items.every((el) => el.classList.contains(c)));
-    expect(shared.some((c) => /item/i.test(c))).toBe(true);
-    fireEvent.click(items[3]);
-    const chip = within(menu).getByRole("button", { name: "Break it?" });
-    expect(shared.some((c) => chip.classList.contains(c))).toBe(false);
-  });
-
   it("returns focus to Menu when resizing to phone hides a focused sidebar control", () => {
     const resize = stubMatchMedia(true);
     render(<ChatApp {...props} />);
@@ -198,16 +184,28 @@ describe("ChatApp", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("hides break-it chips until opened, focuses the first chip, and collapses on a second click", () => {
+  it.each([
+    ["Try asking (2)", "try-asking-chips", "Starter one?"],
+    ["Try to break it (1)", "break-it-chips", "Break it?"],
+  ])("%s exposes its state with a chevron and keeps focus on the disclosure", (label, id, question) => {
     render(<ChatApp {...props} />);
-    expect(screen.queryByRole("button", { name: "Break it?" })).toBeNull();
-    const toggle = screen.getByRole("button", { name: "Try to break it (1)" });
-    expect(toggle).toHaveAttribute("aria-controls", "break-it-chips");
-    fireEvent.click(toggle);
-    expect(screen.getByRole("button", { name: "Break it?" })).toHaveFocus();
-    fireEvent.click(toggle);
-    expect(screen.queryByRole("button", { name: "Break it?" })).toBeNull();
+    const suggestions = within(screen.getByRole("group", { name: "Suggested questions" }));
+    expect(suggestions.queryByRole("button", { name: question })).toBeNull();
+    const toggle = screen.getByRole("button", { name: label });
+    const chevron = toggle.querySelector('svg[aria-hidden="true"] path');
+    expect(toggle).toHaveAttribute("aria-controls", id);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(chevron).toHaveAttribute("d", "m5.25 3.5 3.5 3.5-3.5 3.5");
+    toggle.focus();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(chevron).toHaveAttribute("d", "m3.5 5.25 3.5 3.5 3.5-3.5");
+    expect(toggle).toHaveFocus();
+    expect(suggestions.getByRole("button", { name: question })).toBeVisible();
+    fireEvent.click(toggle);
+    expect(suggestions.queryByRole("button", { name: question })).toBeNull();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
   });
 
   it("clicking the same chip twice keeps focus in the box and typing does not move the caret", () => {
@@ -240,16 +238,21 @@ describe("ChatApp", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("Clear chat clears unsent composer text", () => {
+  it("Clear chat is disabled with an empty draft and no history and enabled with an unsent draft", () => {
     render(<ChatApp {...props} />);
+    const clear = screen.getByRole("button", { name: "Clear chat" });
+    expect(clear).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Unsent" } });
-    fireEvent.click(screen.getByRole("button", { name: "Clear chat" }));
+    expect(clear).toBeEnabled();
+    fireEvent.click(clear);
     expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(clear).toBeDisabled();
   });
 
   it("phone: the menu closes after pressing Clear chat", () => {
     stubMatchMedia(false);
     render(<ChatApp {...props} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Unsent" } });
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Clear chat" }));
     expect(screen.queryByRole("dialog")).toBeNull();

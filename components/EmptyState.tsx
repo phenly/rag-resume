@@ -23,7 +23,7 @@ export function EmptyState({ photoUrl, name, blurb, tagline, proofPoints }: Prop
       {!!proofPoints?.length && (
         <ul className={styles.proofPoints} role="list">
           {proofPoints.map((point, i) => (
-            <li key={i}>{i > 0 && <span aria-hidden="true"> · </span>}{point}</li>
+            <li key={i}>{point}</li>
           ))}
         </ul>
       )}

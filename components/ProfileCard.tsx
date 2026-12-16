@@ -18,6 +18,7 @@ export function ProfileCard({ profile, photoUrl }: { profile: Profile; photoUrl?
   const [photoFailed, setPhotoFailed] = useState(false);
   const showPhoto = Boolean(photoUrl) && !photoFailed;
   const linksLabelId = useId();
+  const [headline, ...domains] = profile.headline.split(" | ");
   return (
     <article className={styles.card}>
       <header className={styles.header}>
@@ -32,7 +33,14 @@ export function ProfileCard({ profile, photoUrl }: { profile: Profile; photoUrl?
         )}
         <div className={styles.identity}>
           <h1 className={styles.name}>{profile.name}</h1>
-          <p className={styles.headline}>{profile.headline}</p>
+          <p className={styles.headline}>
+            {domains.length > 0 ? (
+              <>
+                <span className={styles.headlineTitle}>{headline}</span>
+                <span className={styles.headlineDetail}>{domains.join(" · ")}</span>
+              </>
+            ) : headline}
+          </p>
         </div>
       </header>
 

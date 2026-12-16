@@ -251,7 +251,7 @@ describe("ChatApp + AskPanel", () => {
     fetchMock.mockResolvedValue(ndjson([line({ type: "invite", linkedinUrl })]));
     render(<ChatApp {...props} preview />);
     const note = screen.getByText("You’re viewing a preview. Asking questions needs an invitation link from Jordan.");
-    expect(note.nextElementSibling).toHaveAttribute("data-composer");
+    expect(note.parentElement?.nextElementSibling).toHaveAttribute("data-composer");
     chipAsk("Break one?");
     expect(await screen.findByText(linkedinUrl
       ? "Asking questions needs an invitation link. Message me on LinkedIn and I’ll send you one."
@@ -265,9 +265,23 @@ describe("ChatApp + AskPanel", () => {
     expect(note).toBeInTheDocument();
   });
 
-  it("hides the preview notice for invited visitors", () => {
-    render(<ChatApp {...props} preview={false} />);
-    expect(screen.queryByText(/You’re viewing a preview/)).toBeNull();
+  it("offers a LinkedIn invitation beside the notice only in preview and only with a LinkedIn URL", () => {
+    const linkedinUrl = "https://www.linkedin.com/in/jordan-example";
+    const { rerender } = render(<ChatApp {...props} preview linkedinUrl={linkedinUrl} />);
+    const notice = screen.getByText(/You’re viewing a preview/);
+    const link = screen.getByRole("link", { name: "Request an invitation" });
+    expect(link.previousElementSibling).toBe(notice);
+    expect(link).toHaveAttribute("href", linkedinUrl);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+
+    rerender(<ChatApp {...props} preview />);
+    expect(notice).toBeInTheDocument();
+    expect(link).not.toBeInTheDocument();
+
+    rerender(<ChatApp {...props} preview={false} linkedinUrl={linkedinUrl} />);
+    expect(notice).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Request an invitation" })).toBeNull();
   });
 
   it("sends signed turns as history", async () => {
@@ -354,7 +368,7 @@ describe("ChatApp + AskPanel", () => {
     const answered = () =>
       ndjson([line({ type: "text", text: "ans" }), line({ type: "done", status: "complete", sig: "s1" })]);
 
-    it("puts the tagline and dot-separated proof points between the name and pitch", () => {
+    it("puts the tagline and a list with a separate item for each proof point between the name and pitch", () => {
       const tagline = "Builds tools for fictional ports";
       const proofPoints = ["Launched a dock scheduler", "Led a logistics team"];
       const { rerender } = render(<ChatApp {...props} tagline={tagline} proofPoints={proofPoints} />);
@@ -363,8 +377,7 @@ describe("ChatApp + AskPanel", () => {
       const points = within(screen.getByRole("region", { name: "Answers" })).getByRole("list");
       expect(name.nextElementSibling).toBe(line);
       expect(line.nextElementSibling).toBe(points);
-      expect(points).toHaveTextContent(proofPoints.join(" · "));
-      expect(within(points).getAllByRole("listitem")).toHaveLength(2);
+      expect(within(points).getAllByRole("listitem").map((item) => item.textContent)).toEqual(proofPoints);
       expect(points.nextElementSibling).toBe(screen.getByText(props.blurb));
       rerender(<ChatApp {...props} proofPoints={[]} />);
       expect(screen.queryByText(tagline)).toBeNull();
@@ -422,6 +435,7 @@ describe("ChatApp + AskPanel", () => {
       await waitFor(() => expect(clear).toBeEnabled());
       fireEvent.click(clear);
       expect(document.querySelectorAll("[data-message]")).toHaveLength(0);
+      expect(clear).toBeDisabled();
       expect(screen.getByText(props.blurb)).toBeInTheDocument();
       expect(screen.getByRole("group", { name: "Starter questions" })).toBeInTheDocument();
     });

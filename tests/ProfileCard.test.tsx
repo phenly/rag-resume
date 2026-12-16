@@ -17,7 +17,16 @@ describe("ProfileCard", () => {
   it("shows initials", () => {
     render(<ProfileCard profile={profile} />);
     expect(screen.getByText("JE")).toBeInTheDocument();
-    expect(screen.getByText("Engineering leader")).toBeInTheDocument();
+    const headline = screen.getByText("Engineering leader");
+    expect(headline.tagName).toBe("P");
+    expect(headline.children).toHaveLength(0);
+  });
+
+  it("puts the headline's first segment on its own line and joins remaining segments with middle dots", () => {
+    render(<ProfileCard profile={{ ...profile, headline: "Product leader | Pricing | Team leadership" }} />);
+    const title = screen.getByText("Product leader", { exact: true });
+    const detail = screen.getByText("Pricing · Team leadership", { exact: true });
+    expect(title.nextElementSibling).toBe(detail);
   });
 
   it("leaves the blurb and how-it-works link to the chat app", () => {
