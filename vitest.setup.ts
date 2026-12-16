@@ -9,7 +9,7 @@ vi.mock("next/font/google", () => {
     variable: `font-var${options?.variable ?? ""}`,
     style: { fontFamily: "test-font" },
   });
-  return { Inter: font, Newsreader: font, Space_Grotesk: font, IBM_Plex_Sans: font, IBM_Plex_Mono: font };
+  return { Inter: font, Newsreader: font, Space_Grotesk: font, IBM_Plex_Sans: font };
 });
 
 afterEach(async () => {

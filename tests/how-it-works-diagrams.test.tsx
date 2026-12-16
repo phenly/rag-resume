@@ -66,7 +66,7 @@ describe("diagram data", () => {
 
   it("meaning space has about thirty passage dots, three labelled clusters and one question joined to its nearest handful", () => {
     const d = howItWorksCopy("wide").meaningSpaceDiagram!;
-    expect(d.clusters.map((c) => c.label)).toEqual(["pricing work", "team leadership", "AI products"]);
+    expect(d.clusters.map((c) => c.label)).toEqual(["Pricing work", "Team leadership", "AI products"]);
     const dots = [...d.clusters.flatMap((c) => c.points), ...d.scattered];
     expect(dots.length).toBeGreaterThanOrEqual(28);
     expect(dots.length).toBeLessThanOrEqual(32);
@@ -116,7 +116,7 @@ describe("diagram data", () => {
     expect(d.services.map((s) => s.name)).toEqual(expected);
     // Each arrow label is the privacy paragraph's own wording.
     const privacy = copy.privacy.join(" ");
-    for (const s of d.services) expect(privacy).toContain(`${s.name} receives ${s.receives}`);
+    for (const s of d.services) expect(privacy.toLowerCase()).toContain(`${s.name} receives ${s.receives}`.toLowerCase());
     for (const name of ["Voyage AI", "TypeSafe", "Anthropic"]) {
       if (!expected.some((e) => e.startsWith(name))) expect(JSON.stringify(d)).not.toContain(name);
     }
@@ -130,7 +130,7 @@ describe("diagram data", () => {
   it("who sees what: whole sends the archive only to Anthropic, wide the selected evidence, jev adds TypeSafe", () => {
     expect(howItWorksCopy("whole").dataFlowDiagram.services[0].receives).toContain("the career archive");
     const wide = howItWorksCopy("wide").dataFlowDiagram.services;
-    expect(wide[0].receives).toMatch(/your question and a limited amount of recent conversation context/);
+    expect(wide[0].receives).toMatch(/^Your question and a limited amount of recent conversation context/);
     expect(wide[1].receives).toMatch(/accepted history.*selected career evidence/);
     expect(howItWorksCopy("jev").dataFlowDiagram.services[1].receives).toMatch(/candidate passages and answer rules/);
   });

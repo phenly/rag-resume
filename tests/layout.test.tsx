@@ -9,7 +9,11 @@ describe("root layout fonts", () => {
     expect(html.props.lang).toBe("en");
     // vitest.setup.ts mocks next/font/google: each font's `variable` class is "font-var" + its CSS variable name.
     const classes = (html.props.className ?? "").split(/\s+/);
-    expect(classes).toContain("font-var--font-newsreader");
-    expect(classes).toContain("font-var--font-inter");
+    expect(classes).toEqual([
+      "font-var--font-newsreader",
+      "font-var--font-inter",
+      "font-var--font-space-grotesk",
+      "font-var--font-plex-sans",
+    ]);
   });
 });

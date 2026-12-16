@@ -30,7 +30,7 @@ export function PrivacyLayerDiagram({ copy }: { copy: PrivacyLayerCopy }) {
       </div>
       <Arrow />
       <div className={styles.stage}>
-        <span className={styles.rowLabel} data-tone="notes">{filter.title}</span>
+        <span className={styles.rowLabel}>{filter.title}</span>
         <div className={styles.filter}>
           <span className={styles.boxNote}>{filter.note}</span>
           <ul className={styles.actions}>

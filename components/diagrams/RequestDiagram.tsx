@@ -19,7 +19,7 @@ function Passages({ passages }: { passages: RequestCopy["passages"] }) {
       {rest.map((i) => (
         <span key={i} className={styles.rankRow}>
           <span className={styles.rankBar} data-bar="rest" style={{ "--rank": (passages.bars + i) / passages.bars } as CSSProperties} />
-          {i === 0 && <span className={styles.rankLabel} data-rest="true">{passages.rest}</span>}
+          {i === 0 && <span className={styles.rankLabel}>{passages.rest}</span>}
         </span>
       ))}
     </div>
@@ -30,7 +30,7 @@ function Passages({ passages }: { passages: RequestCopy["passages"] }) {
 export function RequestDiagram({ copy }: { copy: RequestCopy }) {
   return (
     <div className={styles.request}>
-      <span className={styles.rowLabel} data-tone="question">{copy.title}</span>
+      <span className={styles.rowLabel}>{copy.title}</span>
       {copy.layers.map((layer) => (
         <div key={layer.kind} className={styles.layer} data-kind={layer.kind}>
           <span className={styles.layerHead}>

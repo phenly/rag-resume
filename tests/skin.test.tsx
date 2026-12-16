@@ -19,11 +19,9 @@ describe("site look", () => {
     expect(defaultSkin({ CVAI_SKIN: "neon" })).toBe("cvai");
   });
 
-  it("the layout sets the default look on <html> and loads the PixelBytes fonts as variables", () => {
-    const html = RootLayout({ children: null } as never) as ReactElement<{ className?: string; "data-skin"?: string }>;
+  it("the layout sets the default look on <html>", () => {
+    const html = RootLayout({ children: null } as never) as ReactElement<{ "data-skin"?: string }>;
     expect(html.props["data-skin"]).toBe("cvai");
-    const classes = (html.props.className ?? "").split(/\s+/);
-    for (const v of ["--font-space-grotesk", "--font-plex-sans", "--font-plex-mono"]) expect(classes).toContain(`font-var${v}`);
   });
 
   it("the boot script applies a saved look and ignores unknown values", () => {

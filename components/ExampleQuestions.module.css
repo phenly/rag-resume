@@ -4,7 +4,7 @@
 .disclosure[aria-expanded="true"] .chevron { color: var(--color-accent); }
 .chips { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-1) var(--space-3) 0; }
 .chips[hidden] { display: none; }
-.chip { width: 100%; min-height: 34px; padding: 6px var(--space-3); font: inherit; font-size: var(--font-size-support); line-height: var(--line-height-support); text-align: left; color: var(--color-text); background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-input); cursor: pointer; transition: border-color var(--motion-hover); }
+.chip { width: 100%; min-height: 34px; padding: 6px var(--space-3); font: inherit; font-size: var(--font-size-support); line-height: var(--line-height-support); font-weight: 600; text-align: left; color: var(--color-text); background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-input); cursor: pointer; transition: border-color var(--motion-hover); }
 .chip:hover:not(:disabled) { border-color: var(--color-accent); }
 .chip:disabled { color: var(--color-muted); cursor: not-allowed; }
 .breakChip { border-style: dashed; border-color: var(--color-disabled); }

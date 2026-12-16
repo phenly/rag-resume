@@ -43,7 +43,7 @@ export function FlowDiagram({ boxes, indexBoxes, rowLabels, indexLink }: {
   const ends = { "--from-count": indexBoxes.length, "--from-index": indexBoxes.length - 1, "--to-count": boxes.length, "--to-index": 1 } as CSSProperties;
   return (
     <div className={styles.flow}>
-      {rowLabels && <span className={styles.rowLabel} data-tone="notes">{rowLabels.notes}</span>}
+      {rowLabels && <span className={styles.rowLabel}>{rowLabels.notes}</span>}
       <FlowRow boxes={indexBoxes} tone="notes" />
       <div className={styles.link} style={ends}>
         <span className={styles.linkOut} />
@@ -54,7 +54,7 @@ export function FlowDiagram({ boxes, indexBoxes, rowLabels, indexLink }: {
             {indexLink}
           </span>
         )}
-        {rowLabels && <span className={styles.rowLabel} data-tone="question">{rowLabels.question}</span>}
+        {rowLabels && <span className={styles.rowLabel}>{rowLabels.question}</span>}
       </div>
       <FlowRow boxes={boxes} tone="question" />
     </div>

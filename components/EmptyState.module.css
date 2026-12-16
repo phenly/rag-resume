@@ -2,7 +2,7 @@
 .photo { flex: 0 0 auto; width: var(--avatar-size); height: var(--avatar-size); border-radius: 50%; border: var(--avatar-border-width) solid var(--color-card); box-shadow: 0 0 0 1px var(--color-border); object-fit: cover; display: flex; align-items: center; justify-content: center; background: var(--color-accent); color: var(--color-on-accent); font-size: var(--font-size-display); line-height: var(--line-height-display); font-weight: 600; }
 :global([data-skin="pixelbytes"]) .photo { background: var(--color-accent-soft); color: var(--color-text); }
 .name { margin: var(--space-3) 0 0; font-family: var(--font-serif); font-size: var(--font-size-display); line-height: var(--line-height-display); font-weight: 600; }
-.tagline { margin: var(--space-4) 0 0; font-family: var(--font-serif); font-size: var(--font-size-heading); line-height: var(--line-height-heading); color: var(--color-text); text-wrap: balance; }
+.tagline { margin: var(--space-4) 0 0; font-size: var(--font-size-heading); line-height: var(--line-height-heading); font-weight: 600; color: var(--color-text); text-wrap: balance; }
 .proofPoints { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); width: max-content; max-width: 100%; margin: var(--space-2) 0 0; padding: 0; overflow: hidden; list-style: none; font-size: var(--font-size-support); line-height: var(--line-height-support); text-align: left; }
 .proofPoints li { position: relative; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 /* A dot sits in the column gap. At the start of a wrapped row the list clips it. */

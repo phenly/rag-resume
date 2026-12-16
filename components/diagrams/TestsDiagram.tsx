@@ -20,7 +20,7 @@ export function TestsDiagram({ copy }: { copy: TestsCopy }) {
         <span className={styles.boxNote}>{retrieval.note}</span>
         <div className={styles.sheet}>
           <span className={styles.ask}>{retrieval.question}</span>
-          <span className={styles.extraLabel} data-plain="true">{retrieval.neededLabel}</span>
+          <span className={styles.extraLabel}>{retrieval.neededLabel}</span>
           {retrieval.needed.map((n) => (
             <span key={n.passage} className={styles.checkRow} data-pass={n.supplied}>
               <Check pass={n.supplied} />
@@ -36,7 +36,7 @@ export function TestsDiagram({ copy }: { copy: TestsCopy }) {
         <span className={styles.boxNote}>{answers.note}</span>
         {answers.cases.map((c, i) => (
           <div key={c.kind} className={styles.sheet} data-dashed={i > 0}>
-            <span className={styles.extraLabel} data-plain="true">{c.kind}</span>
+            <span className={styles.extraLabel}>{c.kind}</span>
             <span className={styles.ask}>{c.question}</span>
             <span className={styles.checkRow} data-pass="true">
               <Check pass />

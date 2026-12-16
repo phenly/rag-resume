@@ -1,4 +1,4 @@
 .page { max-width: var(--layout-article-width); margin: 0 auto; padding: var(--space-5) var(--space-4); }
-.back { display: inline-block; margin-bottom: var(--space-4); font-size: var(--font-size-support); line-height: var(--line-height-support); font-weight: 500; color: var(--color-muted); text-decoration: none; transition: color var(--motion-hover); }
+.back { display: inline-block; margin-bottom: var(--space-4); font-size: var(--font-size-support); line-height: var(--line-height-support); font-weight: 400; color: var(--color-muted); text-decoration: none; transition: color var(--motion-hover); }
 .back:hover { color: var(--color-text); text-decoration: underline; }
 .openingPending { min-height: var(--space-6); }

@@ -1,2 +1,2 @@
-.link { display: inline-flex; align-items: center; min-height: var(--tap-target-min); padding: var(--space-1) var(--space-3); border-radius: var(--radius-chip); background: var(--color-accent); color: var(--color-on-accent); font-weight: 600; text-decoration: none; }
+.link { display: inline-flex; align-items: center; min-height: var(--tap-target-min); padding: var(--space-1) var(--space-3); border-radius: var(--radius-chip); background: var(--color-accent); color: var(--color-on-accent); font-size: var(--font-size-support); line-height: var(--line-height-support); font-weight: 600; text-decoration: none; }
 .link:hover { background: var(--color-accent-hover); color: var(--color-on-accent); }

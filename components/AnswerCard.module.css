@@ -3,7 +3,7 @@
 .body ul, .body ol { padding-left: var(--space-5); }
 .body li + li { margin-top: var(--space-1); }
 .body :is(h1, h2, h3, h4, h5, h6) { margin: var(--space-4) 0 var(--space-2); font-size: var(--font-size-base); line-height: var(--line-height-base); font-weight: 600; }
-.body pre, .body code { font-family: var(--font-mono); font-size: var(--font-size-support); line-height: var(--line-height-support); }
+.body pre, .body code { font-family: monospace; font-size: var(--font-size-support); line-height: var(--line-height-support); }
 .body pre { max-width: 100%; overflow-x: auto; padding: var(--space-2) var(--space-3); background: var(--color-page); border-radius: var(--radius-input); }
 .body > :first-child { margin-top: 0; }
 .body > :last-child { margin-bottom: 0; }

@@ -247,17 +247,17 @@ const MEANING_SPACE_DIAGRAM: MeaningSpaceDiagram = {
   width: 150,
   height: 100,
   clusters: [
-    { label: 'pricing work', at: [28, 9], points: [[17, 22], [25, 18], [33, 24], [21, 31], [29, 34], [38, 30], [14, 36], [26, 26]] },
-    { label: 'team leadership', at: [36, 91], points: [[24, 66], [33, 62], [41, 69], [29, 74], [37, 79], [46, 75], [21, 80], [34, 70]] },
+    { label: 'Pricing work', at: [28, 9], points: [[17, 22], [25, 18], [33, 24], [21, 31], [29, 34], [38, 30], [14, 36], [26, 26]] },
+    { label: 'Team leadership', at: [36, 91], points: [[24, 66], [33, 62], [41, 69], [29, 74], [37, 79], [46, 75], [21, 80], [34, 70]] },
     { label: 'AI products', at: [118, 16], points: [[103, 28], [111, 24], [120, 30], [108, 37], [116, 42], [125, 38], [100, 44], [113, 33], [122, 47]] },
   ],
   scattered: [[66, 14], [74, 58], [84, 93], [88, 76], [136, 82], [60, 50]],
-  question: { label: 'your question', x: 97, y: 36 },
+  question: { label: 'Your question', x: 97, y: 36 },
   nearest: 5,
   caption:
     'Each dot is a passage. Texts about similar things land near each other even when they share no words, so a question lands beside the passages that can answer it. The real space has 1,024 dimensions; this is a flattened picture.',
   alt:
-    'Scatter diagram of a meaning space. About thirty dots, each a passage, sit in loose clusters, three of them labelled: pricing work, team leadership and AI products. One highlighted dot, your question, lands at the edge of the AI products cluster and is joined by lines to the five passages nearest to it. The real space has 1,024 dimensions; this picture is flattened to two.',
+    'Scatter diagram of a meaning space. About thirty dots, each a passage, sit in loose clusters, three of them labelled “Pricing work”, “Team leadership” and “AI products”. One highlighted dot, “Your question”, lands at the edge of the AI products cluster and is joined by lines to the five passages nearest to it. The real space has 1,024 dimensions; this picture is flattened to two.',
 };
 
 // The count is WIDE_SELECTION_CONFIG.retrievedLimit; a test holds the two together.
@@ -343,16 +343,21 @@ function summaryFor(providers: string): HowItWorksCopy['summary'] {
 }
 
 function dataFlow(serverNote: string, services: Service[]): DataFlowDiagram {
+  // The diagram starts each label with a capital; the privacy paragraphs use the same text mid-sentence.
+  const diagramServices = services.map(({ name, receives }) => ({
+    name,
+    receives: receives.charAt(0).toUpperCase() + receives.slice(1),
+  }));
   const names = services.map((s) => s.name);
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   return {
     browser: { title: 'Your browser', note: 'Where you type' },
     server: { title: 'The AI-CV server', note: serverNote },
     toServer: TO_SERVER,
-    services,
+    services: diagramServices,
     legend: [LEGEND_QUESTION, LEGEND_SERVICE],
     caption: `Where what you type goes: to the AI-CV server, then to ${list}. Each arrow is labelled with what crosses it.`,
-    alt: `Diagram of who sees what. From Your browser to The AI-CV server: ${TO_SERVER}. ${services
+    alt: `Diagram of who sees what. From Your browser to The AI-CV server: ${TO_SERVER}. ${diagramServices
       .map((s) => `From the server to ${s.name}, an outside service: ${s.receives}.`)
       .join(' ')}`,
   };
