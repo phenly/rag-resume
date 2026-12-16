@@ -159,7 +159,8 @@ function ChatShell(props: ShellProps) {
           <span className={`${menuStyles.wordmark} ${styles.phoneOnly}`} hidden={viewport === true}>AI-CV</span>
           {!currentPage && (
             <>
-              <h1 className={styles.title}>Ask about {candidateName}</h1>
+              {/* Kept for screen readers and document outline; not shown. */}
+              <h1 className="sr-only">Ask about {candidateName}</h1>
               {cards.length > 0 && <HeaderAvatar photoUrl={photoUrl} name={candidateName} takeFromRect={takeHeroRect} />}
             </>
           )}

@@ -28,18 +28,6 @@
   padding: var(--space-2) var(--space-4);
 }
 
-.title {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--font-size-support);
-  line-height: var(--line-height-support);
-  font-weight: 400;
-  color: var(--color-muted);
-}
-
 .topbar .phoneOnly { display: none; }
 
 .chat {
