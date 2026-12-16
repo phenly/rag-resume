@@ -3,6 +3,7 @@ import { IBM_Plex_Sans, Inter, Newsreader, Space_Grotesk } from "next/font/googl
 import { ChatProvider } from "@/components/ChatProvider";
 import { InviteUrlKeeper } from "@/components/InviteUrlKeeper";
 import { defaultSkin, SKIN_BOOT_SCRIPT } from "@/lib/skin";
+import { SIDEBAR_BOOT_SCRIPT } from "@/lib/sidebar";
 import "./theme.css";
 
 // Self-hosted at build time by next/font. Each skin maps two of these variables in app/theme.css.
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: "Ask about this candidate", icons: { 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // data-skin is the operator's default (CVAI_SKIN); the boot script swaps in a visitor's saved choice
-    // before paint, so React is told the attribute may differ at hydration.
+    // before paint and restores sidebar width, so these attributes may differ at hydration.
     <html
       lang="en"
       className={[newsreader, inter, spaceGrotesk, plexSans].map((f) => f.variable).join(" ")}
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SKIN_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${SKIN_BOOT_SCRIPT};${SIDEBAR_BOOT_SCRIPT}` }} />
       </head>
       <body>
         <InviteUrlKeeper />

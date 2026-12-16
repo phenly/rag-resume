@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import { isSkin, SKIN_STORAGE_KEY, type Skin } from "@/lib/skin";
-import styles from "./SkinToggle.module.css";
+import { MoonIcon, SunIcon } from "./SidebarIcons";
+import styles from "./SideMenu.module.css";
 
 const LABELS: Record<Skin, string> = { cvai: "Paper (Light)", pixelbytes: "Digital (Dark)" };
 
@@ -12,9 +13,9 @@ function subscribe(onChange: () => void) {
   return () => observer.disconnect();
 }
 
-function currentSkin(): Skin | null {
+function currentSkin(): Skin {
   const value = document.documentElement.dataset.skin;
-  return isSkin(value) ? value : null;
+  return isSkin(value) ? value : "cvai";
 }
 
 function applySkin(next: Skin) {
@@ -28,25 +29,20 @@ function applySkin(next: Skin) {
 
 /** Switches the whole site's look; the visitor's choice is remembered in this browser only. */
 export function SkinToggle() {
-  // null during server render and hydration: no option shows as pressed until the real value is known.
-  const skin = useSyncExternalStore(subscribe, currentSkin, () => null);
+  const skin = useSyncExternalStore(subscribe, currentSkin, () => "cvai");
+  const next = skin === "cvai" ? "pixelbytes" : "cvai";
+  const label = `Switch to ${LABELS[next]}`;
 
   return (
-    <div className={styles.toggle} role="group" aria-label="Site style">
-      <span className={styles.label} aria-hidden="true">Style</span>
-      <div className={styles.options}>
-        {(Object.keys(LABELS) as Skin[]).map((option) => (
-          <button
-            key={option}
-            type="button"
-            className={styles.option}
-            aria-pressed={skin === option}
-            onClick={() => applySkin(option)}
-          >
-            {LABELS[option]}
-          </button>
-        ))}
-      </div>
-    </div>
+    <button
+      type="button"
+      className={`${styles.iconButton} ${styles.skinToggle}`}
+      aria-label={label}
+      title={label}
+      onClick={() => applySkin(next)}
+    >
+      <MoonIcon />
+      <SunIcon />
+    </button>
   );
 }

@@ -1,6 +1,8 @@
 :root {
   --color-page: #f5f1e8;
   --color-card: #fffdf9;
+  --color-sidebar: #eee9df;
+  --color-sidebar-hover: #e8e1d4;
   --color-border: #e3dccd;
   --color-control-border: #887766;
   --color-text: #1d1b18;
@@ -31,6 +33,7 @@
   --radius-card: 14px;
   --radius-chip: 999px;
   --radius-input: 12px;
+  --radius-sidebar-control: 8px;
 
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
@@ -48,6 +51,7 @@
   --shadow-card: 0 0 0 1px var(--color-border), 0 1px 2px rgb(29 27 24 / 0.04);
   --layout-max-width: 1128px;
   --layout-sidebar-width: 320px;
+  --layout-sidebar-rail-width: 56px;
   /* Mobile breakpoint is 768px; media queries cannot use variables, so it is a literal there. */
   --layout-article-width: 820px;
   --avatar-border-width: 3px;
@@ -70,7 +74,6 @@
   --diagram-arrowhead-box: 12px;
   --textarea-min-height: 64px;
   --textarea-max-height: 160px;
-  --sidebar-inset: calc(var(--focus-ring-width) + var(--focus-ring-offset));
   --tap-target-min: 32px;
   --chip-padding-y: 2px;
   --chip-padding-x: var(--space-3);
@@ -86,11 +89,13 @@
 }
 
 /* PixelBytes look: the pixelbytes.net dark palette and fonts on the same layout. Chosen by CVAI_SKIN
-   (site default) or the menu's Style toggle (lib/skin.ts). Every colour and font token is replaced here. */
+   (site default) or the sidebar's style button (lib/skin.ts). Every colour and font token is replaced here. */
 :root[data-skin="pixelbytes"] {
   color-scheme: dark;
   --color-page: #0a0e15;
   --color-card: #111926;
+  --color-sidebar: #0f1520;
+  --color-sidebar-hover: #182233;
   --color-border: #223047;
   --color-control-border: #657790;
   --color-text: #e8eef6;

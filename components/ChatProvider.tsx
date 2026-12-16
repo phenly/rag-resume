@@ -24,6 +24,8 @@ export type Chat = {
   submit(raw: string): void;
   retry(id: number): void;
   clear(): void;
+  requestComposerFocus(): void;
+  takeComposerFocus(): boolean;
 };
 
 const ChatContext = createContext<Chat | null>(null);
@@ -39,6 +41,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [announce, setAnnounce] = useState("");
   const nextId = useRef(1);
+  const focusComposer = useRef(false);
   // Bumped by clear(); a request from an older generation stops touching state.
   const generation = useRef(0);
   const inFlight = useRef<AbortController | null>(null);
@@ -167,6 +170,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       submit,
       retry,
       clear,
+      requestComposerFocus() { focusComposer.current = true; },
+      takeComposerFocus() {
+        const requested = focusComposer.current;
+        focusComposer.current = false;
+        return requested;
+      },
     };
   }, []);
 

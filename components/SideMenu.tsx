@@ -1,97 +1,170 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
-import { BreakItQuestions, TryAskingQuestions } from "./ExampleQuestions";
+import { firstName } from "@/lib/first-name";
+import { initials } from "@/lib/initials";
+import { ExampleQuestions } from "./ExampleQuestions";
+import { BookIcon, PanelIcon, PersonIcon, PlusIcon } from "./SidebarIcons";
 import { SkinToggle } from "./SkinToggle";
 import styles from "./SideMenu.module.css";
 
+export const SIDEBAR_ID = "side-menu";
+export type InfoPage = "/about" | "/how-it-works";
+
 type Props = {
-  open: boolean;
-  pinned: boolean;
+  viewport: boolean | null;
+  drawerOpen: boolean;
+  rail: boolean;
+  toggleRef: RefObject<HTMLButtonElement | null>;
+  onToggle(): void;
   onClose(): void;
-  onClear(): void;
-  clearDisabled: boolean;
+  onNewChat(): void;
+  newChatDisabled: boolean;
   candidateName: string;
+  photoUrl?: string;
+  currentPage?: InfoPage;
   starterQuestions: string[];
   breakItQuestions: string[];
   onPick(q: string): void;
   pickDisabled: boolean;
-  /** Viewport not known yet (server render / hydration): CSS decides whether the menu shows. */
-  auto?: boolean;
 };
 
-export function SideMenu({ open, pinned, onClose, onClear, clearDisabled, candidateName, starterQuestions, breakItQuestions, onPick, pickDisabled, auto }: Props) {
-  const firstName = candidateName.trim().split(/\s+/)[0];
+export function SideMenu({
+  viewport, drawerOpen, rail, toggleRef, onToggle, onClose, onNewChat, newChatDisabled,
+  candidateName, photoUrl, currentPage, starterQuestions, breakItQuestions, onPick, pickDisabled,
+}: Props) {
+  const phone = viewport === false;
+  const about = `About ${firstName(candidateName)}`;
   const menuRef = useRef<HTMLElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (open && !pinned) closeRef.current?.focus();
-  }, [open, pinned]);
+    if (drawerOpen) toggleRef.current?.focus();
+  }, [drawerOpen, toggleRef]);
 
   return (
     <>
-      {open && !pinned && (
-        <button type="button" className={styles.backdrop} tabIndex={-1} aria-label="Close menu backdrop" onClick={onClose} />
+      {drawerOpen && (
+        <button type="button" className={styles.backdrop} tabIndex={-1} aria-label="Close sidebar backdrop" onClick={onClose} />
       )}
       <aside
-        id="side-menu"
+        id={SIDEBAR_ID}
         ref={menuRef}
         className={styles.menu}
-        hidden={!open}
-        data-auto={auto ? "true" : undefined}
-        tabIndex={pinned ? undefined : -1}
-        role={pinned ? "complementary" : "dialog"}
-        aria-label="Menu"
-        aria-modal={!pinned && open ? true : undefined}
-        onKeyDown={(e) => {
-          if (pinned) return;
-          if (e.key === "Escape") {
-            e.preventDefault();
+        hidden={phone && !drawerOpen}
+        data-auto={viewport === null ? "true" : undefined}
+        tabIndex={phone ? -1 : undefined}
+        role={phone ? "dialog" : "complementary"}
+        aria-label="Sidebar"
+        aria-modal={drawerOpen || undefined}
+        onKeyDown={(event) => {
+          if (!drawerOpen) return;
+          if (event.key === "Escape") {
+            event.preventDefault();
             onClose();
-          } else if (e.key === "Tab") {
-            const controls = menuRef.current?.querySelectorAll<HTMLElement>(":is(button:not(:disabled), a[href])");
-            if (!controls?.length) return;
+          } else if (event.key === "Tab") {
+            const controls = Array.from(menuRef.current?.querySelectorAll<HTMLElement>(":is(button:not(:disabled), a[href])") ?? [])
+              .filter((control) => !control.closest("[hidden]"));
             const first = controls[0];
             const last = controls[controls.length - 1];
-            if (e.shiftKey && document.activeElement === first) {
-              e.preventDefault();
-              last.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
-              e.preventDefault();
-              first.focus();
+            const active = document.activeElement;
+            if (event.shiftKey && (active === first || active === menuRef.current)) {
+              event.preventDefault();
+              last?.focus();
+            } else if (!event.shiftKey && active === last) {
+              event.preventDefault();
+              first?.focus();
             }
           }
         }}
       >
-        {!pinned && (
-          <button ref={closeRef} type="button" className={styles.close} aria-label="Close menu" onClick={onClose}>×</button>
-        )}
-        <nav className={styles.nav}>
-          <Link href="/about" onClick={() => { if (!pinned) onClose(); }}>About {firstName}</Link>
-          <Link href="/how-it-works" onClick={() => { if (!pinned) onClose(); }}>How AI-CV Works</Link>
-        </nav>
-        {(starterQuestions.length > 0 || breakItQuestions.length > 0) && (
-          <div className={styles.questions} role="group" aria-labelledby="suggested-questions-label">
-            <p className={styles.label} id="suggested-questions-label">Suggested questions</p>
-            <TryAskingQuestions questions={starterQuestions} disabled={pickDisabled} onPick={onPick} />
-            <BreakItQuestions breakItQuestions={breakItQuestions} disabled={pickDisabled} onPick={onPick} />
-          </div>
-        )}
-        <button
-          type="button"
-          className={styles.clear}
-          disabled={clearDisabled}
-          onClick={() => {
-            onClear();
-            if (!pinned) onClose();
-          }}
-        >Clear chat</button>
-        <div className={styles.footer}>
-          <SkinToggle />
+        <div className={styles.header}>
+          <button
+            ref={toggleRef}
+            type="button"
+            className={styles.iconButton}
+            aria-label={phone ? "Close sidebar" : "Toggle sidebar"}
+            title={phone ? "Close sidebar" : "Toggle sidebar"}
+            aria-controls={SIDEBAR_ID}
+            aria-expanded={phone ? drawerOpen : !rail}
+            onClick={phone ? onClose : onToggle}
+          >
+            <PanelIcon />
+          </button>
+          <span className={`${styles.wordmark} ${styles.railHide}`} hidden={rail}>AI-CV</span>
         </div>
+
+        <div className={styles.body}>
+          <button
+            type="button"
+            className={`${styles.row} ${styles.newChat}`}
+            aria-label="New chat"
+            title="New chat"
+            disabled={newChatDisabled}
+            onClick={onNewChat}
+          >
+            <PlusIcon />
+            <span className={styles.railHide} hidden={rail}>New chat</span>
+          </button>
+
+          <nav className={styles.nav}>
+            <Link
+              href="/about"
+              className={styles.row}
+              aria-current={currentPage === "/about" ? "page" : undefined}
+              aria-label={about}
+              title={about}
+              onClick={phone ? onClose : undefined}
+            >
+              <PersonIcon />
+              <span className={styles.railHide} hidden={rail}>{about}</span>
+            </Link>
+            <Link
+              href="/how-it-works"
+              className={styles.row}
+              aria-current={currentPage === "/how-it-works" ? "page" : undefined}
+              aria-label="How AI-CV works"
+              title="How AI-CV works"
+              onClick={phone ? onClose : undefined}
+            >
+              <BookIcon />
+              <span className={styles.railHide} hidden={rail}>How AI-CV works</span>
+            </Link>
+          </nav>
+
+          {(starterQuestions.length > 0 || breakItQuestions.length > 0) && (
+            <div className={`${styles.sections} ${styles.railHide}`} hidden={rail}>
+              <ExampleQuestions label="Try asking" id="try-asking-questions" questions={starterQuestions} defaultOpen={!phone} disabled={pickDisabled} onPick={onPick} />
+              <ExampleQuestions label="Try to break it" id="break-it-questions" questions={breakItQuestions} defaultOpen={!phone} disabled={pickDisabled} onPick={onPick} />
+            </div>
+          )}
+        </div>
+
+        <footer className={styles.footer}>
+          <Link
+            href="/about"
+            className={`${styles.row} ${styles.profile}`}
+            aria-label={candidateName}
+            title={candidateName}
+            onClick={phone ? onClose : undefined}
+          >
+            <SidebarAvatar key={photoUrl} photoUrl={photoUrl} name={candidateName} />
+            <span className={`${styles.profileName} ${styles.railHide}`} hidden={rail}>{candidateName}</span>
+          </Link>
+          <div className={styles.railHide} hidden={rail}><SkinToggle /></div>
+        </footer>
       </aside>
     </>
+  );
+}
+
+function SidebarAvatar({ photoUrl, name }: { photoUrl?: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  return photoUrl && !failed ? (
+    // The URL is already versioned and shared by the other candidate photos.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className={styles.avatar} src={photoUrl} alt="" decoding="async" onError={() => setFailed(true)} />
+  ) : (
+    <span className={styles.avatar} aria-hidden="true">{initials(name)}</span>
   );
 }

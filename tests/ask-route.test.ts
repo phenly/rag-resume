@@ -228,7 +228,7 @@ describe("POST /api/ask", () => {
     for (const sig of [forged[0].sig, "zz", "", "00"]) {
       const res = await POST(post({ question: "Q?", history: [{ ...forged[0], sig }] }));
       expect(res.status).toBe(400);
-      expect((await res.json()).error).toBe("This conversation expired. Clear chat to start again.");
+      expect((await res.json()).error).toBe("This conversation expired. Use New chat to start again.");
     }
     expect(streamSpy).not.toHaveBeenCalled();
   });
@@ -238,7 +238,7 @@ describe("POST /api/ask", () => {
     const history = [{ question: "q1", answer: "a1", sig: signTurn("q1", "a1", SECRET, "older-version") }];
     const res = await POST(post({ question: "Q?", history }));
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("This conversation expired. Clear chat to start again.");
+    expect((await res.json()).error).toBe("This conversation expired. Use New chat to start again.");
     expect(streamSpy).not.toHaveBeenCalled();
   });
 
@@ -247,7 +247,7 @@ describe("POST /api/ask", () => {
     const history = [{ question: "q1", answer: "a1", sig: signTurn("q1", "a1", "other-secret", currentVersion) }];
     const res = await POST(post({ question: "Q?", history }));
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("This conversation expired. Clear chat to start again.");
+    expect((await res.json()).error).toBe("This conversation expired. Use New chat to start again.");
     expect(streamSpy).not.toHaveBeenCalled();
   });
 
@@ -259,7 +259,7 @@ describe("POST /api/ask", () => {
     const turn = { question: "q", answer: "a", sig: signTurn("q", "a", SECRET, currentVersion) };
     const limit = await POST(post({ question: "Q?", history: Array(7).fill(turn) }));
     expect(limit.status).toBe(400);
-    expect((await limit.json()).error).toBe("This conversation got too long. Clear chat to start again.");
+    expect((await limit.json()).error).toBe("This conversation got too long. Use New chat to start again.");
     expect(streamSpy).not.toHaveBeenCalled();
   });
 

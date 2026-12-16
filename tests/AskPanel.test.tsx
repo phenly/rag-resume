@@ -26,7 +26,7 @@ const props = {
 };
 
 function pickChip(name: string) {
-  const toggle = screen.getByRole("button", { name: "Try to break it (2)" });
+  const toggle = screen.getByRole("button", { name: "Try to break it" });
   if (toggle.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
   fireEvent.click(screen.getByRole("button", { name }));
 }
@@ -354,17 +354,17 @@ describe("ChatApp + AskPanel", () => {
 
   it("shows the expired-conversation message", async () => {
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ error: "This conversation expired. Clear chat to start again." }), {
+      new Response(JSON.stringify({ error: "This conversation expired. Use New chat to start again." }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       }),
     );
     render(<ChatApp {...props} />);
     chipAsk("Break one?");
-    expect(await screen.findByText("This conversation expired. Clear chat to start again.")).toBeInTheDocument();
+    expect(await screen.findByText("This conversation expired. Use New chat to start again.")).toBeInTheDocument();
   });
 
-  describe("empty state, starters and Clear chat", () => {
+  describe("empty state, starters and New chat", () => {
     const answered = () =>
       ndjson([line({ type: "text", text: "ans" }), line({ type: "done", status: "complete", sig: "s1" })]);
 
@@ -372,7 +372,7 @@ describe("ChatApp + AskPanel", () => {
       const tagline = "Builds tools for fictional ports";
       const proofPoints = ["Launched a dock scheduler", "Led a logistics team"];
       const { rerender } = render(<ChatApp {...props} tagline={tagline} proofPoints={proofPoints} />);
-      const name = screen.getByText(props.candidateName);
+      const name = within(screen.getByRole("region", { name: "Answers" })).getByText(props.candidateName);
       const line = screen.getByText(tagline);
       const points = within(screen.getByRole("region", { name: "Answers" })).getByRole("list");
       expect(name.nextElementSibling).toBe(line);
@@ -416,7 +416,6 @@ describe("ChatApp + AskPanel", () => {
 
     it("the menu's Try asking lists every starter; picking one fills the composer", () => {
       render(<ChatApp {...props} />);
-      fireEvent.click(screen.getByRole("button", { name: "Try asking (4)" }));
       const group = screen.getByRole("group", { name: "Try asking" });
       const chips = within(group).getAllByRole("button");
       expect(chips.map((c) => c.textContent)).toEqual(props.starterQuestions);
@@ -425,13 +424,13 @@ describe("ChatApp + AskPanel", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it("Clear chat empties the conversation and brings back the empty state and starters", async () => {
+    it("New chat empties the conversation and brings back the empty state and starters", async () => {
       fetchMock.mockImplementation(async () => answered());
       render(<ChatApp {...props} />);
       fireEvent.change(screen.getByRole("textbox"), { target: { value: "Hello?" } });
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
       await screen.findByText("ans");
-      const clear = screen.getByRole("button", { name: "Clear chat" });
+      const clear = screen.getByRole("button", { name: "New chat" });
       await waitFor(() => expect(clear).toBeEnabled());
       fireEvent.click(clear);
       expect(document.querySelectorAll("[data-message]")).toHaveLength(0);
@@ -440,7 +439,7 @@ describe("ChatApp + AskPanel", () => {
       expect(screen.getByRole("group", { name: "Starter questions" })).toBeInTheDocument();
     });
 
-    it("Clear chat is disabled while an answer streams", async () => {
+    it("New chat is disabled while an answer streams", async () => {
       let release!: () => void;
       const gate = new Promise<void>((r) => (release = r));
       fetchMock.mockResolvedValue(
@@ -450,9 +449,9 @@ describe("ChatApp + AskPanel", () => {
       fireEvent.change(screen.getByRole("textbox"), { target: { value: "Q" } });
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
       await screen.findByText("Part");
-      expect(screen.getByRole("button", { name: "Clear chat" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "New chat" })).toBeDisabled();
       release();
-      await waitFor(() => expect(screen.getByRole("button", { name: "Clear chat" })).toBeEnabled());
+      await waitFor(() => expect(screen.getByRole("button", { name: "New chat" })).toBeEnabled());
     });
 
     it("a cleared conversation sends no history on the next question", async () => {
@@ -461,8 +460,8 @@ describe("ChatApp + AskPanel", () => {
       fireEvent.change(screen.getByRole("textbox"), { target: { value: "First?" } });
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
       await screen.findByText("ans");
-      await waitFor(() => expect(screen.getByRole("button", { name: "Clear chat" })).toBeEnabled());
-      fireEvent.click(screen.getByRole("button", { name: "Clear chat" }));
+      await waitFor(() => expect(screen.getByRole("button", { name: "New chat" })).toBeEnabled());
+      fireEvent.click(screen.getByRole("button", { name: "New chat" }));
       fireEvent.change(screen.getByRole("textbox"), { target: { value: "Second?" } });
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));

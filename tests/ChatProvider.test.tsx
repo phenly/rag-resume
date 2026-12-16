@@ -57,7 +57,7 @@ describe("ChatProvider", () => {
     const { rerender } = render(<Pages page="chat" />);
     ask("First?");
     await screen.findByText("First answer");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Clear chat" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "New chat" })).toBeEnabled());
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Draft" } });
 
     rerender(<Pages page="about" />);
@@ -91,16 +91,16 @@ describe("ChatProvider", () => {
     expect(screen.getAllByText("Q?")).toHaveLength(1);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Next" } });
     await waitFor(() => expect(screen.getByRole("button", { name: "Ask" })).toBeEnabled());
-    expect(screen.getByRole("button", { name: "Clear chat" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "New chat" })).toBeEnabled();
   });
 
-  it("Clear chat empties the shared conversation, so coming back shows the empty state", async () => {
+  it("New chat empties the shared conversation, so coming back shows the empty state", async () => {
     fetchMock.mockResolvedValueOnce(ndjson([line({ type: "text", text: "Answer" }), line({ type: "done", status: "complete", sig: "s1" })]));
     const { rerender } = render(<Pages page="chat" />);
     ask("Q?");
     await screen.findByText("Answer");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Clear chat" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Clear chat" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "New chat" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "New chat" }));
     expect(screen.queryByText("Answer")).toBeNull();
     rerender(<Pages page="about" />);
     rerender(<Pages page="chat" />);

@@ -35,17 +35,20 @@ describe("site look", () => {
     expect(document.documentElement.dataset.skin).toBe("cvai");
   });
 
-  it("the toggle shows the current look, switches the whole page and remembers the choice", async () => {
+  it("the icon button switches both ways and remembers the choice", async () => {
     document.documentElement.dataset.skin = "cvai";
     render(<SkinToggle />);
-    const group = screen.getByRole("group", { name: "Site style" });
-    expect(group).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Paper (Light)" })).toHaveAttribute("aria-pressed", "true");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Digital (Dark)" })); });
+    const toggle = screen.getByRole("button", { name: "Switch to Digital (Dark)" });
+    expect(toggle).toHaveAttribute("title", "Switch to Digital (Dark)");
+    await act(async () => { fireEvent.click(toggle); });
     expect(document.documentElement.dataset.skin).toBe("pixelbytes");
     expect(localStorage.getItem(SKIN_STORAGE_KEY)).toBe("pixelbytes");
-    expect(screen.getByRole("button", { name: "Digital (Dark)" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Paper (Light)" })).toHaveAttribute("aria-pressed", "false");
+    expect(toggle).toHaveAccessibleName("Switch to Paper (Light)");
+    expect(toggle).toHaveAttribute("title", "Switch to Paper (Light)");
+    await act(async () => { fireEvent.click(toggle); });
+    expect(document.documentElement.dataset.skin).toBe("cvai");
+    expect(localStorage.getItem(SKIN_STORAGE_KEY)).toBe("cvai");
+    expect(toggle).toHaveAccessibleName("Switch to Digital (Dark)");
   });
 
   it("the PixelBytes block overrides every colour and font token the default look defines", () => {

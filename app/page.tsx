@@ -10,7 +10,7 @@ async function Profile() {
   await connection();
   const view = await loadProfileView();
   if (!view) {
-    return <p className={styles.problem}>The profile could not be loaded. Check the server console for details.</p>;
+    return <main className={styles.page}><p className={styles.problem}>The profile could not be loaded. Check the server console for details.</p></main>;
   }
   const { profile, photoUrl } = view;
   const preview = (await headers()).get(INVITE_HEADER) === "none";
@@ -34,10 +34,8 @@ async function Profile() {
 
 export default function Home() {
   return (
-    <main className={styles.page}>
-      <Suspense fallback={<p className={styles.problem}>Loading&hellip;</p>}>
-        <Profile />
-      </Suspense>
-    </main>
+    <Suspense fallback={<main className={styles.page}><p className={styles.problem}>Loading&hellip;</p></main>}>
+      <Profile />
+    </Suspense>
   );
 }

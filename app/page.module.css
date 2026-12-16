@@ -1,3 +1,2 @@
-.page { height: 100vh; max-width: var(--layout-max-width); margin: 0 auto; padding: var(--space-5) var(--space-4); }
+.page { max-width: var(--layout-max-width); margin: 0 auto; padding: var(--space-5) var(--space-4); }
 .problem { color: var(--color-muted); }
-@supports (height: 100dvh) { .page { height: 100dvh; } }

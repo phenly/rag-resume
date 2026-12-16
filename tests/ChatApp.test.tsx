@@ -1,6 +1,12 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ChatApp } from "@/components/ChatApp";
+import { ChatApp, SidebarArticle } from "@/components/ChatApp";
+import { ChatProvider } from "@/components/ChatProvider";
+import { SIDEBAR_BOOT_SCRIPT, SIDEBAR_STORAGE_KEY } from "@/lib/sidebar";
+import { SKIN_STORAGE_KEY } from "@/lib/skin";
+
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const profile = {
   name: "Jordan Example",
@@ -36,36 +42,26 @@ beforeEach(() => {
   stubMatchMedia(true);
   vi.stubGlobal("fetch", vi.fn());
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  push.mockReset();
+  localStorage.clear();
+  delete document.documentElement.dataset.sidebar;
+  delete document.documentElement.dataset.skin;
+});
 
 describe("ChatApp", () => {
-  it("shows the top bar title and a Menu button", () => {
+  it("places the desktop toggle and wordmark in the sidebar and keeps one chat heading", () => {
     render(<ChatApp {...props} />);
-    expect(screen.getByRole("heading", { name: "AI-CV · Ask about Jordan Example" })).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: "Menu" });
-    expect(document.getElementById(button.getAttribute("aria-controls")!)).toBeInTheDocument();
-  });
-
-  it("top bar: one h1 with a AI-CV wordmark, and a Menu button drawn as an icon, not a glyph", () => {
-    render(<ChatApp {...props} />);
-    const headings = screen.getAllByRole("heading", { level: 1 });
-    expect(headings).toHaveLength(1);
-    expect(headings[0].textContent).toBe("AI-CV · Ask about Jordan Example");
-    expect(within(headings[0]).getByText("AI-CV")).toBeInTheDocument();
-    expect(within(headings[0]).getByText("Ask about Jordan Example")).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: "Menu" });
-    expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-    expect(button.textContent).toBe("");
-  });
-
-  it("groups navigation, suggested questions and the Style footer without separator elements", () => {
-    render(<ChatApp {...props} />);
-    const menu = screen.getByRole("complementary", { name: "Menu" });
-    expect(within(menu).getByRole("navigation")).toHaveTextContent("About JordanHow AI-CV Works");
-    const suggestions = within(menu).getByRole("group", { name: "Suggested questions" });
-    expect(within(suggestions).getAllByRole("button")).toHaveLength(2);
-    expect(menu.querySelector("hr")).toBeNull();
-    expect(menu.lastElementChild).toContainElement(within(menu).getByRole("group", { name: "Site style" }));
+    const sidebar = screen.getByRole("complementary", { name: "Sidebar" });
+    expect(within(sidebar).getByText("AI-CV")).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent))
+      .toEqual(["Ask about Jordan Example"]);
+    const toggle = within(sidebar).getByRole("button", { name: "Toggle sidebar" });
+    expect(screen.getAllByRole("button", { name: "Toggle sidebar" })).toEqual([toggle]);
+    expect(toggle).toHaveAttribute("aria-controls", sidebar.id);
+    expect(toggle.querySelector('svg[aria-hidden="true"] rect')).not.toBeNull();
   });
 
   it("first screen: shows the name under the photo, then the blurb", () => {
@@ -86,37 +82,58 @@ describe("ChatApp", () => {
     expect(screen.getByText("Ask about Jordan Example", { selector: "label" })).toHaveClass("sr-only");
   });
 
-  it("desktop: menu pinned open by default; hamburger collapses and re-opens it", () => {
-    render(<ChatApp {...props} />);
-    const button = screen.getByRole("button", { name: "Menu" });
+  it("desktop: collapses to an accessible icon rail and restores the saved state on load", async () => {
+    const { unmount } = render(<ChatApp {...props} />);
+    const sidebar = screen.getByRole("complementary", { name: "Sidebar" });
+    const button = within(sidebar).getByRole("button", { name: "Toggle sidebar" });
     expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("complementary", { name: "Menu" })).toBeVisible();
-    expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Unsent question" } });
-    fireEvent.click(button);
+    await act(async () => { fireEvent.click(button); });
     expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("complementary", { name: "Menu" })).toBeNull();
-    fireEvent.click(button);
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("complementary", { name: "Menu" })).toBeVisible();
+    expect(localStorage.getItem(SIDEBAR_STORAGE_KEY)).toBe("collapsed");
+    for (const name of ["AI-CV", "New chat", "About Jordan", "How AI-CV works", profile.name]) {
+      expect(within(sidebar).getByText(name)).not.toBeVisible();
+    }
+    expect(within(sidebar).queryByRole("button", { name: "Try asking" })).toBeNull();
+    expect(within(sidebar).queryByRole("button", { name: /Switch to/ })).toBeNull();
+    expect(within(sidebar).getByRole("button", { name: "New chat" })).toHaveAttribute("title", "New chat");
+    expect(within(sidebar).getByRole("link", { name: "About Jordan" })).toHaveAttribute("title", "About Jordan");
+    expect(within(sidebar).getByRole("link", { name: "How AI-CV works" })).toHaveAttribute("title", "How AI-CV works");
+    expect(within(sidebar).getByRole("link", { name: profile.name })).toBeVisible();
     expect(screen.getByRole("textbox")).toHaveValue("Unsent question");
+
+    unmount();
+    delete document.documentElement.dataset.sidebar;
+    new Function(SIDEBAR_BOOT_SCRIPT)();
+    expect(document.documentElement.dataset.sidebar).toBe("collapsed");
+    render(<ChatApp {...props} />);
+    const restoredToggle = screen.getByRole("button", { name: "Toggle sidebar" });
+    expect(restoredToggle).toHaveAttribute("aria-expanded", "false");
+    await act(async () => { fireEvent.click(restoredToggle); });
+    expect(restoredToggle).toHaveAttribute("aria-expanded", "true");
+    expect(localStorage.getItem(SIDEBAR_STORAGE_KEY)).toBe("expanded");
+    expect(within(screen.getByRole("complementary")).getByText("AI-CV")).toBeVisible();
   });
 
   it("phone: menu closed by default; opens as a dialog; closes on Escape and backdrop click", () => {
     stubMatchMedia(false);
+    document.documentElement.dataset.sidebar = "collapsed";
     render(<ChatApp {...props} />);
-    const button = screen.getByRole("button", { name: "Menu" });
+    const button = screen.getByRole("button", { name: "Toggle sidebar" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(button);
-    const dialog = screen.getByRole("dialog", { name: "Menu" });
+    const dialog = screen.getByRole("dialog", { name: "Sidebar" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(within(dialog).getByText("AI-CV")).toBeVisible();
+    expect(within(dialog).getByText("About Jordan")).toBeVisible();
+    expect(button.closest("[inert]")).not.toBeNull();
     expect(dialog.contains(document.activeElement)).toBe(true);
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(button).toHaveFocus();
     fireEvent.click(button);
-    fireEvent.click(screen.getByRole("button", { name: "Close menu backdrop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close sidebar backdrop" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(button).toHaveFocus();
   });
@@ -124,8 +141,8 @@ describe("ChatApp", () => {
   it("phone: picking a break-it question fills the composer and closes the menu", () => {
     stubMatchMedia(false);
     render(<ChatApp {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Try to break it (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try to break it" }));
     fireEvent.click(screen.getByRole("button", { name: "Break it?" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     const box = screen.getByRole("textbox") as HTMLTextAreaElement;
@@ -138,25 +155,56 @@ describe("ChatApp", () => {
   it("crossing to desktop while the phone menu is open removes the backdrop", () => {
     const resize = stubMatchMedia(false);
     render(<ChatApp {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    expect(screen.getByRole("button", { name: "Close menu backdrop" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    expect(screen.getByRole("button", { name: "Close sidebar backdrop" })).toBeInTheDocument();
     resize(true);
-    expect(screen.queryByRole("button", { name: "Close menu backdrop" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Close sidebar backdrop" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("complementary", { name: "Menu" })).toBeVisible();
+    expect(screen.getByRole("complementary", { name: "Sidebar" })).toBeVisible();
     resize(false);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Toggle sidebar" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("menu items, in order: About <first name>, How AI-CV Works, Try asking, Try to break it, Clear chat, then the Style toggle", () => {
-    render(<ChatApp {...props} />);
-    const menu = screen.getByRole("complementary", { name: "Menu" });
-    expect(within(menu).getByRole("link", { name: "About Jordan" })).toHaveAttribute("href", "/about");
-    expect(within(menu).getByRole("link", { name: "How AI-CV Works" })).toHaveAttribute("href", "/how-it-works");
-    const items = Array.from(menu.querySelectorAll("a, button")).map((el) => el.textContent);
-    expect(items).toEqual(["About Jordan", "How AI-CV Works", "Try asking (2)", "Try to break it (1)", "Clear chat", "Paper (Light)", "Digital (Dark)"]);
-    expect(within(menu).queryByText("Engineering leader")).toBeNull();
+  it("orders the sidebar actions, links, question sections and footer", async () => {
+    render(<ChatApp {...props} photoUrl="/api/photo?v=1" />);
+    const sidebar = screen.getByRole("complementary", { name: "Sidebar" });
+    expect(within(sidebar).getByRole("link", { name: "About Jordan" })).toHaveAttribute("href", "/about");
+    expect(within(sidebar).getByRole("link", { name: "How AI-CV works" })).toHaveAttribute("href", "/how-it-works");
+    const order = Array.from(sidebar.querySelectorAll("a, button")).map((el) => el.getAttribute("aria-label") ?? el.textContent);
+    expect(order).toEqual([
+      "Toggle sidebar", "New chat", "About Jordan", "How AI-CV works", "Try asking", "Starter one?", "Starter two?",
+      "Try to break it", "Break it?", profile.name, "Switch to Digital (Dark)",
+    ]);
+
+    const profileLink = within(sidebar).getByRole("link", { name: profile.name });
+    expect(profileLink).toHaveAttribute("href", "/about");
+    const photo = profileLink.querySelector("img");
+    expect(photo).toHaveAttribute("src", "/api/photo?v=1");
+    fireEvent.error(photo!);
+    expect(profileLink).toHaveTextContent("JE");
+    const style = within(sidebar).getByRole("button", { name: "Switch to Digital (Dark)" });
+    await act(async () => { fireEvent.click(style); });
+    expect(style).toHaveAccessibleName("Switch to Paper (Light)");
+    expect(style).toHaveAttribute("title", "Switch to Paper (Light)");
+    expect(localStorage.getItem(SKIN_STORAGE_KEY)).toBe("pixelbytes");
+  });
+
+  it.each([
+    ["/about", "About Jordan"],
+    ["/how-it-works", "How AI-CV works"],
+  ] as const)("marks the active link on %s and lets a sidebar question start a draft", (page, label) => {
+    const { rerender } = render(
+      <ChatProvider><SidebarArticle {...props} page={page}><p>Article content</p></SidebarArticle></ChatProvider>,
+    );
+    expect(screen.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
+    fireEvent.click(screen.getByRole("button", { name: "Break it?" }));
+    expect(push).toHaveBeenCalledWith("/");
+    rerender(<ChatProvider><ChatApp {...props} /></ChatProvider>);
+    const composer = screen.getByRole("textbox");
+    expect(composer).toHaveValue("Break it?");
+    expect(composer).toHaveFocus();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("returns focus to Menu when resizing to phone hides a focused sidebar control", () => {
@@ -164,57 +212,55 @@ describe("ChatApp", () => {
     render(<ChatApp {...props} />);
     screen.getByRole("link", { name: "About Jordan" }).focus();
     resize(false);
-    expect(screen.getByRole("button", { name: "Menu" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Toggle sidebar" })).toHaveFocus();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("phone: keeps keyboard focus inside the open menu and has a close button", () => {
     stubMatchMedia(false);
     render(<ChatApp {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    const close = screen.getByRole("button", { name: "Close menu" });
-    const last = screen.getByRole("button", { name: "Digital (Dark)" });
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    const close = screen.getByRole("button", { name: "Close sidebar" });
+    const last = screen.getByRole("button", { name: "Switch to Digital (Dark)" });
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });
     expect(close).toHaveFocus();
     fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
     expect(last).toHaveFocus();
     fireEvent.click(close);
-    expect(screen.getByRole("button", { name: "Menu" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Toggle sidebar" })).toHaveFocus();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it.each([
-    ["Try asking (2)", "try-asking-chips", "Starter one?"],
-    ["Try to break it (1)", "break-it-chips", "Break it?"],
-  ])("%s exposes its state with a chevron and keeps focus on the disclosure", (label, id, question) => {
+    ["Try asking", "try-asking-questions", "Starter one?"],
+    ["Try to break it", "break-it-questions", "Break it?"],
+  ])("%s starts open on desktop and toggles while keeping focus", (label, id, question) => {
     render(<ChatApp {...props} />);
-    const suggestions = within(screen.getByRole("group", { name: "Suggested questions" }));
-    expect(suggestions.queryByRole("button", { name: question })).toBeNull();
-    const toggle = screen.getByRole("button", { name: label });
-    const chevron = toggle.querySelector('svg[aria-hidden="true"] path');
+    const sidebar = within(screen.getByRole("complementary"));
+    const toggle = sidebar.getByRole("button", { name: label });
+    expect(toggle.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(toggle).toHaveAttribute("aria-controls", id);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const item = within(sidebar.getByRole("group", { name: label })).getByRole("button", { name: question });
+    expect(item).toBeVisible();
+    expect(item).toHaveAttribute("title", question);
+    fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(chevron).toHaveAttribute("d", "m5.25 3.5 3.5 3.5-3.5 3.5");
-    toggle.focus();
+    expect(item).not.toBeVisible();
+    expect(toggle).toHaveFocus();
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(chevron).toHaveAttribute("d", "m3.5 5.25 3.5 3.5 3.5-3.5");
-    expect(toggle).toHaveFocus();
-    expect(suggestions.getByRole("button", { name: question })).toBeVisible();
-    fireEvent.click(toggle);
-    expect(suggestions.queryByRole("button", { name: question })).toBeNull();
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveFocus();
+    expect(item).toBeVisible();
   });
 
-  it("clicking the same chip twice keeps focus in the box and typing does not move the caret", () => {
+  it("picking the same question twice fills the box and places the caret at the end", () => {
     render(<ChatApp {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Try to break it (1)" }));
     const chip = screen.getByRole("button", { name: "Break it?" });
     fireEvent.click(chip);
     fireEvent.click(chip);
     const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(box).toHaveValue("Break it?");
     expect(box).toHaveFocus();
     expect(box.selectionStart).toBe(box.value.length);
     box.setSelectionRange(3, 3);
@@ -222,14 +268,14 @@ describe("ChatApp", () => {
     box.setSelectionRange(5, 5);
     expect(box.selectionStart).toBe(5);
     expect(fetch).not.toHaveBeenCalled();
-    expect(screen.getByRole("complementary", { name: "Menu" })).toBeVisible();
+    expect(screen.getByRole("complementary", { name: "Sidebar" })).toBeVisible();
   });
 
   it("phone: Escape still closes the menu after clicking non-focusable content inside it", () => {
     stubMatchMedia(false);
     render(<ChatApp {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    const dialog = screen.getByRole("dialog", { name: "Menu" });
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    const dialog = screen.getByRole("dialog", { name: "Sidebar" });
     expect(dialog).toHaveAttribute("tabindex", "-1");
     // A real click on non-focusable content (padding, gaps) moves focus to the nearest focusable ancestor.
     act(() => dialog.focus());
@@ -238,9 +284,9 @@ describe("ChatApp", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("Clear chat is disabled with an empty draft and no history and enabled with an unsent draft", () => {
+  it("New chat is disabled with an empty draft and no history and enabled with an unsent draft", () => {
     render(<ChatApp {...props} />);
-    const clear = screen.getByRole("button", { name: "Clear chat" });
+    const clear = screen.getByRole("button", { name: "New chat" });
     expect(clear).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Unsent" } });
     expect(clear).toBeEnabled();
@@ -249,14 +295,14 @@ describe("ChatApp", () => {
     expect(clear).toBeDisabled();
   });
 
-  it("phone: the menu closes after pressing Clear chat", () => {
+  it("phone: the menu closes after pressing New chat", () => {
     stubMatchMedia(false);
     render(<ChatApp {...props} />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Unsent" } });
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-    fireEvent.click(screen.getByRole("button", { name: "Clear chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+    fireEvent.click(screen.getByRole("button", { name: "New chat" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Toggle sidebar" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("server render and hydration leave the menu to CSS (no JS viewport guess)", async () => {
@@ -264,7 +310,7 @@ describe("ChatApp", () => {
     const html = renderToString(<ChatApp {...props} />);
     expect(html).toContain('data-auto="true"');
     expect(html).not.toMatch(/<aside[^>]*\shidden/);
-    expect(html).toContain("autoMenu");
+    expect(html).toContain("phoneOnly");
   });
 
   it("uses range-syntax queries so there is no fractional-width gap", () => {

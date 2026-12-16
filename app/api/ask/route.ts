@@ -168,8 +168,8 @@ export async function POST(request: Request): Promise<Response> {
     const corpus = await getCorpus();
     const history = secret === null ? { ok: true as const, turns: [] } : parseHistory(rawHistory, secret, corpus.version);
     if (!history.ok) {
-      if (history.reason === "signature") return json(400, "This conversation expired. Clear chat to start again.");
-      if (history.reason === "limit") return json(400, "This conversation got too long. Clear chat to start again.");
+      if (history.reason === "signature") return json(400, "This conversation expired. Use New chat to start again.");
+      if (history.reason === "limit") return json(400, "This conversation got too long. Use New chat to start again.");
       return json(400, "Send a JSON body with a question.");
     }
     const config = readAskConfig();
