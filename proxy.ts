@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { checkInvite, INVITE_COOKIE, INVITE_HEADER } from "@/lib/invite";
+import { checkInvite, INVITE_COOKIE, INVITE_HEADER, INVITE_ID_HEADER } from "@/lib/invite";
 
 /**
  * Invite gate for deployed copies. With INVITE_TOKENS and INVITE_SECRET unset (local dev) every request passes.
@@ -28,6 +28,8 @@ export function proxy(request: NextRequest) {
     // Always overwrite the header so a browser can't claim an invite it doesn't have.
     const headers = new Headers(request.headers);
     headers.set(INVITE_HEADER, invited ? "ok" : "none");
+    if (result.kind !== "deny" && result.inviteId !== undefined) headers.set(INVITE_ID_HEADER, result.inviteId);
+    else headers.delete(INVITE_ID_HEADER);
     response = NextResponse.next({ request: { headers } });
   } else if (!invited && (path === "/api" || path.startsWith("/api/")) && !PREVIEW_APIS.has(path)) {
     return new NextResponse("Not found.", { status: 404, headers: { "content-type": "text/plain" } });

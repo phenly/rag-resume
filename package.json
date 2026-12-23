@@ -15,6 +15,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.1.0",
     "@huggingface/tokenizers": "0.2.0",
+    "@vercel/blob": "^3.0.1",
     "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",

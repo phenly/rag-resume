@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { SidebarArticle } from "@/components/ChatApp";
 import { HowItWorksArticle, HowItWorksContents, HowItWorksOpening, HowItWorksSummary } from "@/components/HowItWorksArticle";
 import { howItWorksCopy, howItWorksMode, type HowItWorksCopy } from "@/lib/how-it-works-copy";
+import { questionLogEnabled } from "@/lib/question-log";
 import { loadProfileView } from "@/lib/profile-view";
 import { configuredApproach, configuredStrategy } from "@/lib/retrieval/load";
 import styles from "./page.module.css";
@@ -48,7 +49,7 @@ function Article(props: { copy: HowItWorksCopy; opening: React.ReactNode }) {
 }
 
 export default function HowItWorks() {
-  const copy = howItWorksCopy(howItWorksMode(configuredApproach(), configuredStrategy()));
+  const copy = howItWorksCopy(howItWorksMode(configuredApproach(), configuredStrategy()), { questionLogEnabled: questionLogEnabled() });
   return (
     <Suspense fallback={<main><Article copy={copy} opening={<div className={styles.openingPending} />} /></main>}>
       <ArticlePage copy={copy} />

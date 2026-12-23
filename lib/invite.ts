@@ -1,10 +1,15 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const INVITE_COOKIE = "invite";
 /** Request header the proxy sets on chat and /api/ask: "ok" with a valid invite (or no gate), "none" without. */
 export const INVITE_HEADER = "x-cvai-invite";
 
-export type InviteResult = { kind: "pass" } | { kind: "deny" } | { kind: "set-cookie"; token: string };
+export const INVITE_ID_HEADER = "x-cvai-invite-id";
+
+export type InviteResult =
+  | { kind: "pass"; inviteId?: string }
+  | { kind: "deny" }
+  | { kind: "set-cookie"; token: string; inviteId: string };
 
 export type InviteConfig = {
   /** INVITE_TOKENS: comma-separated fixed tokens. */
@@ -17,6 +22,22 @@ export type InviteConfig = {
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const SIGNED = /^([a-z0-9][a-z0-9-]{0,39})\.([0-9a-f]{24})$/;
+
+/** Derive an id after validation. Fixed tokens take precedence even if they resemble a signed invite. */
+export function inviteId(token: string, kind: "fixed" | "signed"): string {
+  return kind === "signed"
+    ? token.split(".", 1)[0]
+    : `fixed-${createHash("sha256").update(token).digest("hex").slice(0, 12)}`;
+}
+
+/** Remove invite credentials if they appear in text that will be stored. */
+export function redactInviteTokens(text: string, configured: string | undefined): string {
+  const fixed = [...inviteTokens(configured)]
+    .sort((a, b) => b.length - a.length)
+    .map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const signed = SIGNED.source.slice(1, -1);
+  return text.replace(new RegExp([signed, ...fixed].join("|"), "g"), "[redacted]");
+}
 
 function list(value: string | undefined): string[] {
   return (value ?? "")
@@ -57,11 +78,18 @@ export function checkInvite(
   const secret = (input.secret ?? "").trim();
   if (tokens.size === 0 && secret === "") return { kind: "pass" };
   const revoked = new Set(list(input.revoked).map((n) => n.toLowerCase()));
-  const valid = (token: string) => tokens.has(token) || (secret !== "" && signedValid(token, secret, revoked));
+  const validatedId = (token: string) => {
+    if (tokens.has(token)) return inviteId(token, "fixed");
+    if (secret !== "" && signedValid(token, secret, revoked)) return inviteId(token, "signed");
+  };
   // A valid link token (re)sets the cookie; a bad one falls back to the cookie, so a stale link can't lock out
   // someone already invited.
-  if (input.queryToken !== null && valid(input.queryToken)) return { kind: "set-cookie", token: input.queryToken };
-  return input.cookieToken !== null && valid(input.cookieToken) ? { kind: "pass" } : { kind: "deny" };
+  if (input.queryToken !== null) {
+    const id = validatedId(input.queryToken);
+    if (id !== undefined) return { kind: "set-cookie", token: input.queryToken, inviteId: id };
+  }
+  const id = input.cookieToken === null ? undefined : validatedId(input.cookieToken);
+  return id === undefined ? { kind: "deny" } : { kind: "pass", inviteId: id };
 }
 
 /** Only a LinkedIn link from the profile can become an invitation CTA. */

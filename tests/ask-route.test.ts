@@ -2,9 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { createEventParser, type AskEvent } from "@/lib/events";
+import { NextRequest, after } from "next/server";
+import { put } from "@vercel/blob";
+import { proxy } from "@/proxy";
+import { signInvite } from "@/lib/invite";
 import { signTurn } from "@/lib/history";
 import { loadCorpus } from "@/lib/corpus";
 import { corpusFixture } from "./fixtures/corpus";
+
+vi.mock("@vercel/blob", () => ({ put: vi.fn(), BlobError: class extends Error {} }));
+vi.mock("next/server", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/server")>(),
+  after: vi.fn(),
+}));
+
+const deferred = vi.mocked(after);
+const write = vi.mocked(put);
 
 let fakeEvents: AskEvent[] = [
   { type: "text", text: "Hello" },
@@ -15,7 +28,7 @@ const streamSpy = vi.fn();
 const SECRET = "test-secret";
 let currentVersion: string;
 
-async function loadRoute(opts: { configThrows?: boolean; genThrows?: boolean } = {}) {
+async function loadRoute(opts: { configThrows?: boolean; genThrows?: boolean; afterText?: () => Promise<void> } = {}) {
   vi.resetModules();
   vi.doMock("@/lib/claude", async () => {
     class ConfigError extends Error {}
@@ -28,7 +41,10 @@ async function loadRoute(opts: { configThrows?: boolean; genThrows?: boolean } =
       streamAnswer: async function* (...args: unknown[]) {
         streamSpy(...args);
         if (opts.genThrows) throw new Error("gen boom");
-        for (const e of fakeEvents) yield e;
+        for (const e of fakeEvents) {
+          yield e;
+          if (e.type === "text") await opts.afterText?.();
+        }
       },
     };
   });
@@ -45,6 +61,9 @@ const post = (body: unknown) =>
 let tmp: string | undefined;
 beforeEach(async () => {
   streamSpy.mockClear();
+  deferred.mockReset();
+  write.mockReset();
+  vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
   vi.stubEnv("HISTORY_SECRET", SECRET);
   fakeEvents = [
     { type: "text", text: "Hello" },
@@ -56,6 +75,7 @@ beforeEach(async () => {
   vi.spyOn(process.stderr, "write").mockImplementation(() => true);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   if (tmp) rmSync(tmp, { recursive: true, force: true });
@@ -272,5 +292,125 @@ describe("POST /api/ask", () => {
     expect(streamSpy).toHaveBeenCalledTimes(1);
     expect(streamSpy.mock.calls[0][0]).toBe("Q?");
     expect(streamSpy.mock.calls[0][5]).toEqual(history);
+  });
+});
+
+describe("question logging", () => {
+  beforeEach(() => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "blob-test-token");
+  });
+
+  function invited(question = "Q?", signal?: AbortSignal, token?: string) {
+    return new Request("http://localhost/api/ask", {
+      method: "POST", signal,
+      headers: {
+        "content-type": "application/json",
+        "x-cvai-invite-id": token
+          ? proxy(new NextRequest(`http://localhost/api/ask?invite=${token}`))
+            .headers.get("x-middleware-request-x-cvai-invite-id") ?? ""
+          : "sample",
+      },
+      body: JSON.stringify({ question }),
+    });
+  }
+
+  async function flushLog() {
+    expect(deferred).toHaveBeenCalledTimes(1);
+    const task = deferred.mock.calls[0][0];
+    // A callback would wait for the response to close, so a stalled disconnect could never save.
+    if (typeof task === "function") throw new Error("Expected a promise");
+    await task;
+  }
+
+  it("writes one entry with the validated id and never stores the full invite token", async () => {
+    const secret = "s".repeat(64);
+    vi.stubEnv("INVITE_SECRET", secret);
+    const token = signInvite(secret, "sample");
+    const { POST } = await loadRoute();
+    const arrive = new Date("2026-12-23T19:05:09Z");
+    vi.useFakeTimers({ now: arrive });
+    fakeEvents[0] = { type: "text", text: `Hello ${token}` };
+    const reply = POST(invited(` Q? ${token} `, undefined, token));
+    vi.setSystemTime(arrive.getTime() + 1000);
+    expect(await (await reply).text()).toContain(token);
+    await flushLog();
+    expect(write).toHaveBeenCalledTimes(1);
+    const payload = String(write.mock.calls[0][1]);
+    expect(payload).not.toContain(token);
+    expect(JSON.parse(payload)).toEqual({
+      v: 1, id: expect.stringMatching(/^[0-9a-f-]{36}$/), inviteId: "sample", question: "Q? [redacted]",
+      answer: "Hello [redacted]", status: "complete", askedAt: arrive.toISOString(),
+      askedAtEastern: "2026-12-23 14:05:09 EST",
+    });
+  });
+
+  it.each([
+    [{ type: "done", status: "incomplete" }, "truncated"],
+    [{ type: "done", status: "refused" }, "error"],
+    [{ type: "error", reason: "connection" }, "error"],
+  ] satisfies [AskEvent, string][])("keeps partial text for %j", async (terminal, status) => {
+    fakeEvents[1] = terminal;
+    const { POST } = await loadRoute();
+    await (await POST(invited())).text();
+    await flushLog();
+    expect(JSON.parse(String(write.mock.calls[0][1]))).toMatchObject({ answer: "Hello", status });
+  });
+
+  it("keeps partial text when the generator throws", async () => {
+    const { POST } = await loadRoute({ afterText: async () => { throw new Error("generator failed"); } });
+    const body = await (await POST(invited())).text();
+    expect(createEventParser()(body).at(-1)).toEqual({ type: "error", reason: "unavailable" });
+    await flushLog();
+    expect(JSON.parse(String(write.mock.calls[0][1]))).toMatchObject({ answer: "Hello", status: "error" });
+  });
+
+  it.each(["cancel", "abort", "fallback"])("settles once on %s", async (outcome) => {
+    const { POST } = await loadRoute({ afterText: () => new Promise(() => {}) });
+    const abort = new AbortController();
+    vi.useFakeTimers();
+    const response = await POST(invited("Q?", abort.signal));
+    const reader = response.body!.getReader();
+    await reader.read();
+    if (outcome === "cancel") await reader.cancel();
+    if (outcome === "abort") abort.abort();
+    const pending = flushLog();
+    if (outcome === "fallback") {
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(write).not.toHaveBeenCalled();
+    }
+    await vi.advanceTimersByTimeAsync(130_000);
+    await pending;
+    abort.abort();
+    await reader.cancel();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(write.mock.calls[0][1]))).toMatchObject({ answer: "Hello", status: "stopped" });
+  });
+
+  it("does not schedule for disabled logging, a missing id, an invite prompt, or a 400/500", async () => {
+    const { POST } = await loadRoute();
+    await (await POST(post({ question: "Q?" }))).text();
+    const denied = invited();
+    denied.headers.set("x-cvai-invite", "none");
+    await (await POST(denied)).text();
+    expect((await POST(invited(""))).status).toBe(400);
+    const broken = await loadRoute({ configThrows: true });
+    expect((await broken.POST(invited())).status).toBe(500);
+    vi.stubEnv("VERCEL_ENV", "preview");
+    await (await POST(invited())).text();
+    expect(deferred).not.toHaveBeenCalled();
+  });
+
+  it("returns identical bytes when after registration or the save fails", async () => {
+    const { POST } = await loadRoute();
+    const baseline = await (await POST(post({ question: "Q?" }))).text();
+    deferred.mockImplementationOnce(() => { throw new Error("no after context"); });
+    expect(await (await POST(invited())).text()).toBe(baseline);
+    expect(write).not.toHaveBeenCalled();
+    deferred.mockClear();
+    write.mockRejectedValue(new Error("storage unavailable"));
+    expect(await (await POST(invited())).text()).toBe(baseline);
+    await flushLog();
+    expect(write).toHaveBeenCalledTimes(2);
   });
 });

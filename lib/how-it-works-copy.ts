@@ -365,7 +365,6 @@ function dataFlow(serverNote: string, services: Service[]): DataFlowDiagram {
 
 const COMMON_NEXT = [
   { title: 'Guardrails', text: 'Stronger, tested checks that keep private or off-topic material out of answers.' },
-  { title: 'A question log', text: 'Record which questions people ask so the archive can fill the gaps.' },
 ];
 
 const FIRST_STEP = 'Your question is sent to the server hosting AI-CV, along with the earlier turns of this conversation.';
@@ -373,7 +372,10 @@ const LAST_STEP = 'The answer streams back to you as it is written.';
 const RULES_STEP =
   'The rules tell Claude to stay within what it was given, to keep private topics private and to decline requests that are not about the candidate’s career.';
 
-export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
+export function howItWorksCopy(mode: HowItWorksMode, options: { questionLogEnabled?: boolean } = {}): HowItWorksCopy {
+  const logNotice = options.questionLogEnabled
+    ? ['Questions and answers are also saved, with the invite code used, to improve AI-CV.']
+    : [];
   if (mode === 'whole') {
     const anthropic = { name: ANTHROPIC_CLAUDE, receives: `${QUESTION_AND_HISTORY} and the career archive` };
     return {
@@ -397,9 +399,10 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
         LAST_STEP,
       ] }],
       privacy: [
-        `${anthropic.name} receives ${anthropic.receives}. No other service receives your questions.`,
+        `${anthropic.name} receives ${anthropic.receives}.${options.questionLogEnabled ? "" : " No other service receives your questions."}`,
         'A search index of the archive is also built with Voyage AI for a retrieval version that is being tested. It is not used to answer you here, and building it involves only the career archive.',
         SHARE_WARNING,
+        ...logNotice,
       ],
       next: [
         {
@@ -506,6 +509,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
       privacy: [
         `${anthropic.name} receives ${anthropic.receives}. ${voyage.name} receives ${voyage.receives} to run the search, ${VOYAGE_INDEX}.`,
         SHARE_WARNING,
+        ...logNotice,
       ],
       next: COMMON_NEXT,
     };
@@ -536,6 +540,7 @@ export function howItWorksCopy(mode: HowItWorksMode): HowItWorksCopy {
     privacy: [
       `${anthropic.name} receives ${anthropic.receives}. ${voyage.name} receives ${voyage.receives} to find relevant material, ${VOYAGE_INDEX}. ${typesafe.name} receives ${typesafe.receives} to check relevance and whether there is enough evidence.`,
       SHARE_WARNING,
+      ...logNotice,
     ],
     next: COMMON_NEXT,
   };

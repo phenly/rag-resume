@@ -14,16 +14,17 @@ describe("checkInvite", () => {
     expect(checkInvite({ queryToken: "def", cookieToken: null, configured })).toEqual({
       kind: "set-cookie",
       token: "def",
+      inviteId: "fixed-cb8379ac2098",
     });
   });
 
   it("falls back to a valid cookie when the link token is wrong", () => {
-    expect(checkInvite({ queryToken: "nope", cookieToken: "abc", configured })).toEqual({ kind: "pass" });
+    expect(checkInvite({ queryToken: "nope", cookieToken: "abc", configured })).toEqual({ kind: "pass", inviteId: "fixed-ba7816bf8f01" });
     expect(checkInvite({ queryToken: "nope", cookieToken: null, configured })).toEqual({ kind: "deny" });
   });
 
   it("passes a valid cookie and denies a missing or revoked one", () => {
-    expect(checkInvite({ queryToken: null, cookieToken: "abc", configured })).toEqual({ kind: "pass" });
+    expect(checkInvite({ queryToken: null, cookieToken: "abc", configured })).toEqual({ kind: "pass", inviteId: "fixed-ba7816bf8f01" });
     expect(checkInvite({ queryToken: null, cookieToken: null, configured })).toEqual({ kind: "deny" });
     expect(checkInvite({ queryToken: null, cookieToken: "old", configured })).toEqual({ kind: "deny" });
   });
@@ -39,15 +40,17 @@ describe("signed invites", () => {
     expect(checkInvite({ queryToken: signed, cookieToken: null, configured: undefined, secret })).toEqual({
       kind: "set-cookie",
       token: signed,
+      inviteId: "pat",
     });
     expect(checkInvite({ queryToken: null, cookieToken: signed, configured: undefined, secret })).toEqual({
       kind: "pass",
+      inviteId: "pat",
     });
   });
 
   it("keeps fixed tokens working beside signed invites", () => {
-    expect(checkInvite({ queryToken: null, cookieToken: "abc", configured: "abc", secret })).toEqual({ kind: "pass" });
-    expect(checkInvite({ queryToken: null, cookieToken: signed, configured: "abc", secret })).toEqual({ kind: "pass" });
+    expect(checkInvite({ queryToken: null, cookieToken: "abc", configured: "abc", secret })).toEqual({ kind: "pass", inviteId: "fixed-ba7816bf8f01" });
+    expect(checkInvite({ queryToken: null, cookieToken: signed, configured: "abc", secret })).toEqual({ kind: "pass", inviteId: "pat" });
   });
 
   it("denies a forged, renamed, other-secret or malformed invite", () => {
@@ -75,6 +78,7 @@ describe("signed invites", () => {
     const sam = signInvite(secret, "sam");
     expect(checkInvite({ queryToken: null, cookieToken: sam, configured: undefined, secret, revoked })).toEqual({
       kind: "pass",
+      inviteId: "sam",
     });
   });
 
@@ -149,10 +153,29 @@ describe("proxy invite gate", () => {
     expect(inviteHeader(await call("/api/ask?invite=abc", { method: "POST" }))).toBe("ok");
   });
 
-  it("forwards only the invite decision to the chat page, overwriting browser claims", async () => {
+  it("forwards the invite decision to the chat page, overwriting browser claims", async () => {
     expect(inviteHeader(await call("/", { claim: "ok" }))).toBe("none");
     expect(inviteHeader(await call("/", { claim: "none", cookie: "invite=abc" }))).toBe("ok");
     expect(inviteHeader(await call("/?invite=abc", { accept: "text/x-component" }))).toBe("ok");
+  });
+
+  it.each(["/", "/api/ask"])("forwards only the validated invite id on %s", async (path) => {
+    const { proxy } = await import("@/proxy");
+    const { NextRequest } = await import("next/server");
+    const secret = "s".repeat(64);
+    const signed = signInvite(secret, "sample");
+    vi.stubEnv("INVITE_SECRET", secret);
+    vi.stubEnv("INVITE_TOKENS", "abc");
+    const id = (query: string, cookie = "") => proxy(new NextRequest(
+      `https://example.test${path}${query}`,
+      { headers: { cookie, "x-cvai-invite-id": "forged" } },
+    )).headers.get("x-middleware-request-x-cvai-invite-id");
+    expect(id("")).toBeNull();
+    expect(id("?invite=invalid", "invite=abc")).toBe("fixed-ba7816bf8f01");
+    expect(id(`?invite=${signed}`, "invite=abc")).toBe("sample");
+    vi.stubEnv("INVITE_SECRET", "");
+    vi.stubEnv("INVITE_TOKENS", "");
+    expect(id(`?invite=${signed}`)).toBeNull();
   });
 
   it("keeps other APIs behind a plain-text 404 without an invite", async () => {

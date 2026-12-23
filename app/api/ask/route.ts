@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { assertNever } from '@/lib/retrieval/assert-never';
 import { CorpusError, resolveCorpusDir, type Corpus } from "@/lib/corpus";
 import { getCorpus } from "@/lib/corpus-cache";
@@ -7,7 +9,8 @@ import { buildSystemPrompt, buildRagSystemPrompt, buildWideSystemPrompt } from "
 import { ConfigError, readAskConfig, streamAnswer } from "@/lib/claude";
 import { encodeEvent, MAX_QUESTION_CHARS, type AskEvent } from "@/lib/events";
 import { historySecret, parseHistory, signTurn } from "@/lib/history";
-import { INVITE_HEADER, inviteLinkedInUrl } from "@/lib/invite";
+import { INVITE_HEADER, INVITE_ID_HEADER, inviteLinkedInUrl, redactInviteTokens } from "@/lib/invite";
+import { easternTimestamp, questionLogEnabled, saveQuestion, type QuestionEntry } from "@/lib/question-log";
 
 import { configuredApproach, configuredStrategy, type RetrievalStrategy } from "@/lib/retrieval/load";
 import { prepareProductionRagPipeline, createWholeFallbackGuard, generatorContextLimit } from "@/lib/retrieval/production";
@@ -142,7 +145,50 @@ async function inviteNeeded(): Promise<Response> {
   });
 }
 
+// Vercel ends a function at 300 seconds by default, so an unsignalled disconnect must be saved before that.
+const QUESTION_LOG_FALLBACK_MS = 240_000;
+
+function scheduleQuestionLog(request: Request, question: string, arrived: Date, readAnswer: () => string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const inviteId = request.headers.get(INVITE_ID_HEADER);
+    if (!inviteId || !questionLogEnabled()) return;
+    const id = randomUUID();
+    const fixedTokens = process.env.INVITE_TOKENS;
+    type Outcome = { answer: string; status: QuestionEntry["status"] };
+    let finish!: (outcome: Outcome) => void;
+    const pending = new Promise<Outcome>((resolve) => { finish = resolve; });
+    const settle = (status: QuestionEntry["status"]) => {
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      timer = undefined;
+      finish({ answer: readAnswer(), status });
+    };
+    timer = setTimeout(settle, QUESTION_LOG_FALLBACK_MS, "stopped");
+    const save = async () => {
+      try {
+        const { answer, status } = await pending;
+        await saveQuestion({
+          v: 1, id, inviteId, status,
+          question: redactInviteTokens(question, fixedTokens),
+          answer: redactInviteTokens(answer, fixedTokens),
+          askedAt: arrived.toISOString(),
+          askedAtEastern: easternTimestamp(arrived),
+        });
+      } catch {
+        // Logging must not affect the response.
+      }
+    };
+    // A promise, not a callback: callbacks wait for the response to close, which a stalled disconnect may never do.
+    after(save());
+    return settle;
+  } catch {
+    clearTimeout(timer);
+  }
+}
+
 export async function POST(request: Request): Promise<Response> {
+  const arrived = new Date();
   const blocked = guardLocalRequest(request, { requireJson: true });
   if (blocked) return blocked;
   if (request.headers.get(INVITE_HEADER) === "none") return inviteNeeded();
@@ -175,7 +221,10 @@ export async function POST(request: Request): Promise<Response> {
     const config = readAskConfig();
     if (configuredApproach() === 'rag') configuredStrategy(); // Reject invalid configuration before opening the stream.
     const cancellation = new AbortController();
-    const abort = () => cancellation.abort();
+    const abort = () => {
+      cancellation.abort();
+      settleLog?.("stopped");
+    };
     request.signal.addEventListener('abort', abort, { once: true });
     if (request.signal.aborted) cancellation.abort();
     const events = answerEvents(q, corpus, config, cancellation.signal, history.turns);
@@ -186,6 +235,7 @@ export async function POST(request: Request): Promise<Response> {
         try {
           const { value, done } = await events.next();
           if (done) {
+            settleLog?.(cancellation.signal.aborted ? "stopped" : "error");
             request.signal.removeEventListener('abort', abort);
             controller.close();
           }
@@ -194,8 +244,13 @@ export async function POST(request: Request): Promise<Response> {
             if (ev.type === "text") answer += ev.text;
             else if (ev.type === "done" && ev.status === "complete" && secret !== null && answer.trim() !== "") ev = { ...ev, sig: signTurn(q, answer, secret, corpus.version) };
             controller.enqueue(encoder.encode(encodeEvent(ev)));
+            if (ev.type === "error") settleLog?.("error");
+            if (ev.type === "done") {
+              settleLog?.(ev.status === "incomplete" ? "truncated" : ev.status === "refused" ? "error" : "complete");
+            }
           }
         } catch (err) {
+          settleLog?.(cancellation.signal.aborted ? "stopped" : "error");
           // Never error the stream without a terminal event.
           logServerError("[ask] stream generator threw", err);
           controller.enqueue(
@@ -206,14 +261,17 @@ export async function POST(request: Request): Promise<Response> {
         }
       },
       cancel() {
-        cancellation.abort();
+        abort();
         request.signal.removeEventListener('abort', abort);
         void events.return(undefined);
       },
     });
-    return new Response(body, {
+    const response = new Response(body, {
       headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
     });
+    const settleLog = scheduleQuestionLog(request, q, arrived, () => answer);
+    if (cancellation.signal.aborted) settleLog?.("stopped");
+    return response;
   } catch (err) {
     if (err instanceof ConfigError) {
       return json(500, "The server has no Anthropic API key configured.");

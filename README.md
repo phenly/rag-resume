@@ -111,6 +111,12 @@ Agents use `--no-deploy`. Publishing requires `VOYAGE_API_KEY` in `.env.local`; 
 
 To inspect changes directly, run `npx tsx scripts/corpus-report.ts "$VAULT/Coding/rag-resume/corpus" --against "$VAULT/Coding/rag-resume/corpus/published.json"`. Omit `--against` before the first publication. Reports show added, changed, and removed entry IDs and titles, plus changes to positioning notes, answer style, profile, and global rules. `--write <snapshot.json>` saves the version, file hashes, and exported chunks; the publishing script manages the published snapshot after its live check.
 
+## Optional question log
+
+In Vercel production, set `BLOB_READ_WRITE_TOKEN` for a private Vercel Blob store to enable logging. Accepted questions from validated invites are saved after the response with the answer or partial answer, its final status, the invite ID, and the request time in UTC and US Eastern time. Invite credentials in saved question and answer text are redacted.
+
+Put the store token in the local `.env.deploy` and run `npx tsx scripts/questions.ts [--invite <id>] [--json]` to read entries oldest first. The reader labels fixed invite IDs using the corresponding `INVITE_<NAME>` entries in `.env.deploy`.
+
 ## Cost
 
 With the default whole approach, the whole archive is sent with every question (cached after the first). Each answer uses roughly 1,000 output tokens at the default effort, much of it hidden thinking. Set `RAG_EFFORT=low` to reduce that. Consider setting a spend limit in the Anthropic Console.

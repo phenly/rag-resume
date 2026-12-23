@@ -98,3 +98,15 @@ describe('how it works copy', () => {
     expect(builderNoteLabel('  Robin  ')).toBe('A note from Robin');
   });
 });
+
+it.each(['whole', 'wide', 'jev'] as const)('discloses enabled logging in %s privacy copy', (mode) => {
+  const notice = 'Questions and answers are also saved, with the invite code used, to improve AI-CV.';
+  const disabled = howItWorksCopy(mode);
+  const enabled = howItWorksCopy(mode, { questionLogEnabled: true });
+  expect(disabled.privacy).not.toContain(notice);
+  expect(enabled.privacy.at(-1)).toBe(notice);
+  expect(enabled.privacy).toHaveLength(disabled.privacy.length + 1);
+  expect(enabled.privacy.join(' ')).not.toContain('No other service receives your questions');
+  expect(enabled.next).toEqual(disabled.next);
+  expect(disabled.next.map((item) => item.title)).not.toContain('A question log');
+});
